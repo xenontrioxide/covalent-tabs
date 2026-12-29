@@ -85,6 +85,26 @@
         "title": "Copy Path"
       },
       {
+        "command": "covalentTabs.close",
+        "category": "Covalent Tabs",
+        "title": "Close"
+      },
+      {
+        "command": "covalentTabs.closeOthers",
+        "category": "Covalent Tabs",
+        "title": "Close Others"
+      },
+      {
+        "command": "covalentTabs.closeAbove",
+        "category": "Covalent Tabs",
+        "title": "Close Above"
+      },
+      {
+        "command": "covalentTabs.closeBelow",
+        "category": "Covalent Tabs",
+        "title": "Close Below"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -128,6 +148,26 @@
           "command": "covalentTabs.copyPath",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
           "group": "2_clipboard@2"
+        },
+        {
+          "command": "covalentTabs.close",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@1"
+        },
+        {
+          "command": "covalentTabs.closeOthers",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@2"
+        },
+        {
+          "command": "covalentTabs.closeAbove",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@3"
+        },
+        {
+          "command": "covalentTabs.closeBelow",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@4"
         }
       ],
       "commandPalette": [
@@ -153,6 +193,22 @@
         },
         {
           "command": "covalentTabs.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.close",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeOthers",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAbove",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeBelow",
           "when": "false"
         }
       ],

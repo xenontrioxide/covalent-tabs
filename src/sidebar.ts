@@ -32,6 +32,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
     let lookup: Awaited<ReturnType<typeof loadSeti>> | undefined;
     const asset = (name: string) => web.asWebviewUri(vscode.Uri.joinPath(media, name));
     const actions = new Map<string, SidebarRow>();
+    let displayedGroups: SidebarGroup<SidebarRow>[] = [];
     const updateBadge = () => {
       const count = vscode.window.tabGroups.all.reduce((sum, pane) => sum + pane.tabs.length, 0);
       if (count === 0) {
@@ -52,7 +53,8 @@ export class Sidebar implements vscode.WebviewViewProvider {
       for (const doc of vscode.workspace.textDocuments) {
         languages.set(doc.uri.toString(), doc.languageId);
       }
-      const groups = this.rows().map(group => ({
+      displayedGroups = this.rows();
+      const groups = displayedGroups.map(group => ({
         ...group,
         files: group.files.map(file => {
           actions.set(file.key, file);
@@ -87,6 +89,23 @@ export class Sidebar implements vscode.WebviewViewProvider {
         return row ? run(row) : undefined;
       });
 
+    const closeRelated = (row: SidebarRow, select: (index: number, current: number) => boolean) => {
+      const group = displayedGroups.find(group => group.files.includes(row));
+      if (!group) {
+        return;
+      }
+      const current = group.files.indexOf(row);
+      const retained = new Set(
+        displayedGroups
+          .filter(other => other !== group)
+          .flatMap(other => other.files.map(file => file.tab))
+      );
+      const tabs = group.files
+        .filter(({ tab }, index) => select(index, current) && !tab.isPinned && !retained.has(tab))
+        .map(file => file.tab);
+      return tabs.length ? vscode.window.tabGroups.close(tabs) : undefined;
+    };
+
     const listeners = [
       fileCommand('covalentTabs.openToSide', row => row.open(vscode.ViewColumn.Beside)),
       fileCommand('covalentTabs.revealInExplorer', row =>
@@ -103,6 +122,12 @@ export class Sidebar implements vscode.WebviewViewProvider {
         vscode.env.clipboard.writeText(basename(row.uri.fsPath))
       ),
       fileCommand('covalentTabs.copyPath', row => vscode.env.clipboard.writeText(row.uri.fsPath)),
+      fileCommand('covalentTabs.close', row => vscode.window.tabGroups.close(row.tab)),
+      fileCommand('covalentTabs.closeOthers', row =>
+        closeRelated(row, (i, current) => i !== current)
+      ),
+      fileCommand('covalentTabs.closeAbove', row => closeRelated(row, (i, current) => i < current)),
+      fileCommand('covalentTabs.closeBelow', row => closeRelated(row, (i, current) => i > current)),
       this.change(() => {
         updateBadge();
         render();

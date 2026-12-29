@@ -116,7 +116,8 @@ const tabs = [
   'metrics/src/report.cpp',
   'metrics/cli/main.cpp',
   'metrics/tests/main.cpp',
-  'hello.py'
+  'hello.py',
+  'metrics/include/metrics/statistics.hpp'
 ].map(file => ({
   label: path.basename(file),
   group: { viewColumn: 1 },
@@ -235,6 +236,25 @@ async function test() {
   await receive({ action: 'open', key: copies[0].key });
   assert.equal(opened.args[1].viewColumn, tabs[3].group.viewColumn);
   assert.equal(opened.args[0], tabs[3].input.uri);
+  const closeFromMenu = (action, file) =>
+    commands.get('covalentTabs.' + action)({ covalentTabsFileKey: file.key });
+  await closeFromMenu('close', testMain);
+  assert.equal(closed, tabs[7]);
+  await closeFromMenu('closeOthers', version('metrics_tests'));
+  assert.deepEqual(closed, [tabs[7]]);
+  closed = undefined;
+  await closeFromMenu('closeBelow', testMain);
+  assert.equal(closed, undefined);
+  const [source, header] = groups().get('Statistics').files;
+  await closeFromMenu('closeAbove', header);
+  assert.deepEqual(closed, [tabs[4]]);
+  await closeFromMenu('closeBelow', source);
+  assert.deepEqual(closed, [tabs[9]]);
+  closed = undefined;
+  tabs[9].isPinned = true;
+  await closeFromMenu('closeOthers', source);
+  assert.equal(closed, undefined);
+  tabs[9].isPinned = false;
   await receive({ action: 'close', key: copies[1].key });
   assert.equal(closed, tabs[3]);
   console.log('PASS file bars sidebar, active row, shared color, open and close');
