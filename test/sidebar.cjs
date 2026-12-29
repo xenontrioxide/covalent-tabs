@@ -81,7 +81,8 @@ const heading = root.querySelectorAll('.heading')[0];
 assert.equal(heading.children[0].className, 'folder');
 assert.deepEqual(JSON.parse(heading.dataset.vscodeContext), {
   webviewSection: 'folder',
-  covalentTabsGroupId: group.id
+  covalentTabsGroupId: group.id,
+  covalentTabsExpanded: true
 });
 for (const [i, row] of root.querySelectorAll('.file').entries()) {
   assert.deepEqual(JSON.parse(row.dataset.vscodeContext), {
@@ -116,4 +117,21 @@ assert.deepEqual(
   root.querySelectorAll('.symbol').map(icon => icon.textContent),
   ['0', '1', '2']
 );
+const other = { ...group, id: 'other' };
+const renderBoth = () => events.message({ data: { groups: [group, other], icons, mix: true } });
+renderBoth();
+const expanded = () =>
+  root.querySelectorAll('.heading').map(item => {
+    const context = JSON.parse(item.dataset.vscodeContext);
+    assert.equal(item.attributes['aria-expanded'], String(context.covalentTabsExpanded));
+    return context.covalentTabsExpanded;
+  });
+assert.deepEqual(expanded(), [false, true]);
+events.message({ data: { folderIds: [group.id, other.id], expanded: true } });
+assert.deepEqual(expanded(), [true, true]);
+events.message({ data: { folderIds: [other.id], expanded: false } });
+assert.deepEqual(expanded(), [true, false]);
+assert.deepEqual([...state.collapsed], [other.id]);
+renderBoth();
+assert.deepEqual(expanded(), [true, false]);
 console.log('PASS sidebar DOM order, active accent, collapse state, file icons and actions');

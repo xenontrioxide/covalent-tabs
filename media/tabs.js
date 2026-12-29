@@ -5,6 +5,8 @@
     return;
   }
   const collapsed = new Set(api.getState()?.collapsed || []);
+  /** @type {Map<string, (expanded: boolean) => void>} */
+  const folders = new Map();
   let lastActive = '';
   /** @param {string} action @param {string} [key] */
   const send = (action, key) => api.postMessage({ action, key });
@@ -51,14 +53,11 @@
     if (!groups.length) {
       add(page, 'p', 'info', 'Open a file to see it here.');
     }
+    folders.clear();
     for (const group of groups) {
       const section = add(page, 'section', 'group');
       const heading = add(section, 'button', 'heading');
       heading.dataset.key = group.id;
-      heading.dataset.vscodeContext = JSON.stringify({
-        webviewSection: 'folder',
-        covalentTabsGroupId: group.id
-      });
       const folder = add(heading, 'span', 'folder');
       folder.setAttribute('aria-hidden', 'true');
       folder.style.color = group.color;
@@ -68,16 +67,25 @@
         add(heading, 'span', 'parent', group.parent);
       }
       const list = add(section, 'div', 'files');
-      list.hidden = collapsed.has(group.id);
-      heading.setAttribute('aria-expanded', String(!list.hidden));
-      heading.onclick = () => {
-        list.hidden = !list.hidden;
-        if (list.hidden) {
-          collapsed.add(group.id);
-        } else {
+      /** @param {boolean} expanded */
+      const setExpanded = expanded => {
+        list.hidden = !expanded;
+        heading.setAttribute('aria-expanded', String(expanded));
+        heading.dataset.vscodeContext = JSON.stringify({
+          webviewSection: 'folder',
+          covalentTabsGroupId: group.id,
+          covalentTabsExpanded: expanded
+        });
+        if (expanded) {
           collapsed.delete(group.id);
+        } else {
+          collapsed.add(group.id);
         }
-        heading.setAttribute('aria-expanded', String(!list.hidden));
+      };
+      folders.set(group.id, setExpanded);
+      setExpanded(!collapsed.has(group.id));
+      heading.onclick = () => {
+        setExpanded(list.hidden);
         api.setState({ collapsed: [...collapsed] });
       };
       heading.onkeydown = event => {
@@ -182,6 +190,17 @@
     e.preventDefault();
     rows[Math.max(0, Math.min(next, rows.length - 1))]?.focus();
   });
-  window.addEventListener('message', event => render(event.data));
+  window.addEventListener('message', event => {
+    /** @type {import('../src/model').SidebarModel | import('../src/model').FolderUpdate} */
+    const message = event.data;
+    if ('folderIds' in message) {
+      for (const id of message.folderIds) {
+        folders.get(id)?.(message.expanded);
+      }
+      api.setState({ collapsed: [...collapsed] });
+    } else {
+      render(message);
+    }
+  });
   send('ready');
 })();

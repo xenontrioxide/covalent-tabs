@@ -254,7 +254,7 @@ async function test() {
   tabs[9].isPinned = true;
   await closeFromMenu('closeOthers', source);
   assert.equal(closed, undefined);
-  const closeFolder = (action, name) =>
+  const folderAction = (action, name) =>
     commands.get('covalentTabs.' + action)({
       webviewSection: 'folder',
       covalentTabsGroupId: groups().get(name).id
@@ -264,19 +264,33 @@ async function test() {
     covalentTabsGroupId: cli.id
   });
   assert.equal(closed, undefined);
-  await closeFolder('closeAllInTarget', 'Statistics');
+  const model = data;
+  const ids = model.groups.map(group => group.id);
+  for (const [action, expanded, folderIds] of [
+    ['expand', true, [cli.id]],
+    ['collapse', false, [cli.id]],
+    ['expandAll', true, ids],
+    ['collapseAll', false, ids],
+    ['collapseOthers', false, ids.filter(id => id !== cli.id)]
+  ]) {
+    await folderAction(action, 'metrics_cli');
+    assert.deepEqual(data, { folderIds, expanded });
+    data = model;
+  }
+  assert.equal(closed, undefined);
+  await folderAction('closeAllInTarget', 'Statistics');
   assert.deepEqual(closed, [tabs[4]]);
   tabs[9].isPinned = false;
   tabs[4].isDirty = true;
-  await closeFolder('closeAllInTarget', 'metrics_tests');
+  await folderAction('closeAllInTarget', 'metrics_tests');
   assert.deepEqual(closed, [tabs[7]]);
   tabs[5].isPinned = true;
-  await closeFolder('closeOtherTargets', 'metrics_tests');
+  await folderAction('closeOtherTargets', 'metrics_tests');
   assert.deepEqual(
     new Set(closed),
     new Set([tabs[0], tabs[1], tabs[4], tabs[6], tabs[8], tabs[9]])
   );
-  await closeFolder('closeOtherTargets', 'Statistics');
+  await folderAction('closeOtherTargets', 'Statistics');
   assert.equal(closed.filter(tab => tab === tabs[2]).length, 1);
   const extra = { label: 'Untitled' };
   vscode.window.tabGroups.all.push({ tabs: [extra] });

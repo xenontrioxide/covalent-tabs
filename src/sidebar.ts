@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import * as vscode from 'vscode';
-import type { FileInfo, SidebarGroup, SidebarModel } from './model';
+import type { FolderUpdate, FileInfo, SidebarGroup, SidebarModel } from './model';
 import { icons } from './icons';
 import { loadSeti, setiDirectory } from './seti';
 
@@ -133,7 +133,22 @@ export class Sidebar implements vscode.WebviewViewProvider {
       return closeMatching((candidate, index) => candidate === group && select(index, current));
     };
 
+    const setExpanded = (groups: SidebarGroup<SidebarRow>[], expanded: boolean) => {
+      const update: FolderUpdate = { folderIds: groups.map(group => group.id), expanded };
+      return web.postMessage(update);
+    };
+
     const listeners = [
+      folderCommand('covalentTabs.expand', group => setExpanded([group], true)),
+      folderCommand('covalentTabs.collapse', group => setExpanded([group], false)),
+      folderCommand('covalentTabs.expandAll', () => setExpanded(displayedGroups, true)),
+      folderCommand('covalentTabs.collapseAll', () => setExpanded(displayedGroups, false)),
+      folderCommand('covalentTabs.collapseOthers', group =>
+        setExpanded(
+          displayedGroups.filter(other => other !== group),
+          false
+        )
+      ),
       fileCommand('covalentTabs.openToSide', row => row.open(vscode.ViewColumn.Beside)),
       fileCommand('covalentTabs.revealInExplorer', row =>
         vscode.commands.executeCommand('revealInExplorer', row.uri)

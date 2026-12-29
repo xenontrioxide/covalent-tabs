@@ -28,3 +28,8 @@ export interface SidebarModel {
   showFileBars: boolean;
   mix: boolean;
 }
+
+export interface FolderUpdate {
+  folderIds: string[];
+  expanded: boolean;
+}

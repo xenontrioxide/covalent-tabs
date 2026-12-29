@@ -130,6 +130,31 @@
         "category": "Covalent Tabs",
         "title": "Toggle File Bars",
         "icon": "$(layout-sidebar-left)"
+      },
+      {
+        "command": "covalentTabs.expand",
+        "category": "Covalent Tabs",
+        "title": "Expand"
+      },
+      {
+        "command": "covalentTabs.collapse",
+        "category": "Covalent Tabs",
+        "title": "Collapse"
+      },
+      {
+        "command": "covalentTabs.expandAll",
+        "category": "Covalent Tabs",
+        "title": "Expand All"
+      },
+      {
+        "command": "covalentTabs.collapseAll",
+        "category": "Covalent Tabs",
+        "title": "Collapse All"
+      },
+      {
+        "command": "covalentTabs.collapseOthers",
+        "category": "Covalent Tabs",
+        "title": "Collapse Others"
       }
     ],
     "menus": {
@@ -198,6 +223,31 @@
           "command": "covalentTabs.closeAll",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
           "group": "3_close@5"
+        },
+        {
+          "command": "covalentTabs.expand",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && !covalentTabsExpanded",
+          "group": "navigation@1"
+        },
+        {
+          "command": "covalentTabs.collapse",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsExpanded",
+          "group": "navigation@1"
+        },
+        {
+          "command": "covalentTabs.expandAll",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "covalentTabs.collapseAll",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "covalentTabs.collapseOthers",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@4"
         }
       ],
       "commandPalette": [
@@ -251,6 +301,26 @@
         },
         {
           "command": "covalentTabs.closeAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.expand",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapse",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapseOthers",
           "when": "false"
         }
       ],
