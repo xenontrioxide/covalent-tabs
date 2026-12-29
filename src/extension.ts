@@ -62,12 +62,11 @@ function fileTooltip({ uri, owners }: FileRow): string {
   return [uri.fsPath, ...owners.map(owner => owner.name)].join('\n');
 }
 
-function openCommand({ tab, uri, editor }: FileRow): vscode.Command {
-  const options = { viewColumn: tab.group.viewColumn };
-  if (editor) {
-    return { command: 'vscode.openWith', title: 'Open', arguments: [uri, editor, options] };
-  }
-  return { command: 'vscode.open', title: 'Open', arguments: [uri, options] };
+function openFile({ tab, uri, editor }: FileRow, viewColumn = tab.group.viewColumn) {
+  const options = { viewColumn };
+  return editor
+    ? vscode.commands.executeCommand('vscode.openWith', uri, editor, options)
+    : vscode.commands.executeCommand('vscode.open', uri, options);
 }
 
 class CovalentTabs implements vscode.Disposable {
@@ -170,7 +169,7 @@ class CovalentTabs implements vscode.Disposable {
         uri,
         color,
         count: owners.length,
-        command: openCommand(row),
+        open: column => openFile(row, column),
         choose: () => this.choose(row)
       };
     };

@@ -7,7 +7,7 @@ import { loadSeti, setiDirectory } from './seti';
 export interface SidebarRow extends FileInfo {
   uri: vscode.Uri;
   tab: vscode.Tab;
-  command: vscode.Command;
+  open: (column?: vscode.ViewColumn) => Thenable<unknown>;
   choose: () => Promise<void>;
 }
 
@@ -80,6 +80,13 @@ export class Sidebar implements vscode.WebviewViewProvider {
     };
     updateBadge();
     const listeners = [
+      vscode.commands.registerCommand(
+        'covalentTabs.openToSide',
+        (context?: { covalentTabsFileKey?: string }) => {
+          const key = context?.covalentTabsFileKey;
+          return key ? actions.get(key)?.open(vscode.ViewColumn.Beside) : undefined;
+        }
+      ),
       this.change(() => {
         updateBadge();
         render();
@@ -97,10 +104,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
         try {
           switch (message.action) {
             case 'open':
-              await vscode.commands.executeCommand(
-                row.command.command,
-                ...(row.command.arguments ?? [])
-              );
+              await row.open();
               break;
             case 'close':
               await vscode.window.tabGroups.close(row.tab);

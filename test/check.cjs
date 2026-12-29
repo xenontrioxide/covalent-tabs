@@ -15,6 +15,7 @@ const commands = new Map(),
 const listener = () => ({ dispose() {} });
 let view, selection, closed, provider, opened, receive, data;
 const vscode = {
+  ViewColumn: { Beside: -2 },
   Uri: { file: uri, joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts)) },
   FileSystemError: class extends Error {},
   ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
@@ -182,7 +183,15 @@ async function test() {
   assert.match(copies[0].color, /^#[0-9a-f]{6}$/);
   await receive({ action: 'open', key: 'not-a-real-row' });
   assert.equal(opened, undefined);
+  const openToSide = commands.get('covalentTabs.openToSide');
+  await openToSide({ covalentTabsFileKey: 'stale' });
+  assert.equal(opened, undefined);
+  await openToSide({ covalentTabsFileKey: copies[1].key });
+  assert.equal(opened.cmd, 'vscode.open');
+  assert.equal(opened.args[0], tabs[3].input.uri);
+  assert.equal(opened.args[1].viewColumn, vscode.ViewColumn.Beside);
   await receive({ action: 'open', key: copies[0].key });
+  assert.equal(opened.args[1].viewColumn, tabs[3].group.viewColumn);
   assert.equal(opened.args[0], tabs[3].input.uri);
   await receive({ action: 'close', key: copies[1].key });
   assert.equal(closed, tabs[3]);

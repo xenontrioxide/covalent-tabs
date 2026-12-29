@@ -55,6 +55,11 @@
     },
     "commands": [
       {
+        "command": "covalentTabs.openToSide",
+        "category": "Covalent Tabs",
+        "title": "Open to the Side"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -68,6 +73,19 @@
       }
     ],
     "menus": {
+      "webview/context": [
+        {
+          "command": "covalentTabs.openToSide",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "navigation@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "covalentTabs.openToSide",
+          "when": "false"
+        }
+      ],
       "view/title": [
         {
           "command": "covalentTabs.refresh",
