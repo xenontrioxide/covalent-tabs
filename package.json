@@ -80,6 +80,11 @@
         "title": "Copy File Name"
       },
       {
+        "command": "covalentTabs.copyPath",
+        "category": "Covalent Tabs",
+        "title": "Copy Path"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -118,6 +123,11 @@
           "command": "covalentTabs.copyFileName",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
           "group": "2_clipboard@1"
+        },
+        {
+          "command": "covalentTabs.copyPath",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "2_clipboard@2"
         }
       ],
       "commandPalette": [
@@ -139,6 +149,10 @@
         },
         {
           "command": "covalentTabs.copyFileName",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.copyPath",
           "when": "false"
         }
       ],

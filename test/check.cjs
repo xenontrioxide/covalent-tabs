@@ -222,6 +222,11 @@ async function test() {
   await receive({ action: 'ready' });
   await copyFileName({ covalentTabsFileKey: copies[1].key });
   assert.equal(clipboardText, 'version.hpp');
+  const copyPath = commands.get('covalentTabs.copyPath');
+  await copyPath({ covalentTabsFileKey: 'stale' });
+  assert.equal(clipboardText, 'version.hpp');
+  await copyPath({ covalentTabsFileKey: testMain.key });
+  assert.equal(clipboardText, path.join(root, 'metrics', 'tests', 'main.cpp'));
   tabs[3].isDirty = false;
   await openToSide({ covalentTabsFileKey: copies[1].key });
   assert.equal(opened.cmd, 'vscode.open');

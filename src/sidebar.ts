@@ -102,6 +102,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
       fileCommand('covalentTabs.copyFileName', row =>
         vscode.env.clipboard.writeText(basename(row.uri.fsPath))
       ),
+      fileCommand('covalentTabs.copyPath', row => vscode.env.clipboard.writeText(row.uri.fsPath)),
       this.change(() => {
         updateBadge();
         render();
