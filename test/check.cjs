@@ -186,6 +186,13 @@ async function test() {
   const openToSide = commands.get('covalentTabs.openToSide');
   await openToSide({ covalentTabsFileKey: 'stale' });
   assert.equal(opened, undefined);
+  const reveal = commands.get('covalentTabs.revealInExplorer');
+  await reveal({ covalentTabsFileKey: 'stale' });
+  assert.equal(opened, undefined);
+  const testMain = g.get('metrics_tests').files.find(file => file.label === 'main.cpp');
+  await reveal({ covalentTabsFileKey: testMain.key });
+  assert.equal(opened.cmd, 'revealInExplorer');
+  assert.deepEqual(opened.args, [tabs[7].input.uri]);
   await openToSide({ covalentTabsFileKey: copies[1].key });
   assert.equal(opened.cmd, 'vscode.open');
   assert.equal(opened.args[0], tabs[3].input.uri);

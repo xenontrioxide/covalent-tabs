@@ -79,13 +79,17 @@ export class Sidebar implements vscode.WebviewViewProvider {
       });
     };
     updateBadge();
+    const fileCommand = (id: string, run: (row: SidebarRow) => Thenable<unknown>) =>
+      vscode.commands.registerCommand(id, (context?: { covalentTabsFileKey?: string }) => {
+        const key = context?.covalentTabsFileKey;
+        const row = key && actions.get(key);
+        return row ? run(row) : undefined;
+      });
+
     const listeners = [
-      vscode.commands.registerCommand(
-        'covalentTabs.openToSide',
-        (context?: { covalentTabsFileKey?: string }) => {
-          const key = context?.covalentTabsFileKey;
-          return key ? actions.get(key)?.open(vscode.ViewColumn.Beside) : undefined;
-        }
+      fileCommand('covalentTabs.openToSide', row => row.open(vscode.ViewColumn.Beside)),
+      fileCommand('covalentTabs.revealInExplorer', row =>
+        vscode.commands.executeCommand('revealInExplorer', row.uri)
       ),
       this.change(() => {
         updateBadge();
