@@ -14,6 +14,7 @@ const commands = new Map(),
   options = new Map();
 const listener = () => ({ dispose() {} });
 let view, selection, closed, provider, opened, receive, data;
+let terminalDirectory;
 const vscode = {
   ViewColumn: { Beside: -2 },
   Uri: { file: uri, joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts)) },
@@ -77,6 +78,11 @@ const vscode = {
     }
   },
   window: {
+    createTerminal: ({ cwd }) => ({
+      show() {
+        terminalDirectory = cwd.fsPath;
+      }
+    }),
     activeColorTheme: { kind: 2 },
     onDidChangeActiveColorTheme: listener,
     registerWebviewViewProvider(id, value) {
@@ -197,6 +203,11 @@ async function test() {
   await openFolder({ covalentTabsFileKey: testMain.key });
   assert.equal(opened.cmd, 'revealFileInOS');
   assert.deepEqual(opened.args, [tabs[7].input.uri]);
+  const openTerminal = commands.get('covalentTabs.openTerminal');
+  await openTerminal({ covalentTabsFileKey: 'stale' });
+  assert.equal(terminalDirectory, undefined);
+  await openTerminal({ covalentTabsFileKey: testMain.key });
+  assert.equal(terminalDirectory, path.join(root, 'metrics', 'tests'));
   await openToSide({ covalentTabsFileKey: copies[1].key });
   assert.equal(opened.cmd, 'vscode.open');
   assert.equal(opened.args[0], tabs[3].input.uri);

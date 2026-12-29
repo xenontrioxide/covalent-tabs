@@ -79,7 +79,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
       });
     };
     updateBadge();
-    const fileCommand = (id: string, run: (row: SidebarRow) => Thenable<unknown>) =>
+    const fileCommand = (id: string, run: (row: SidebarRow) => void | Thenable<unknown>) =>
       vscode.commands.registerCommand(id, (context?: { covalentTabsFileKey?: string }) => {
         const key = context?.covalentTabsFileKey;
         const row = key && actions.get(key);
@@ -94,6 +94,10 @@ export class Sidebar implements vscode.WebviewViewProvider {
       fileCommand('covalentTabs.openContainingFolder', row =>
         vscode.commands.executeCommand('revealFileInOS', row.uri)
       ),
+      fileCommand('covalentTabs.openTerminal', row => {
+        const cwd = vscode.Uri.joinPath(row.uri, '..');
+        vscode.window.createTerminal({ cwd }).show();
+      }),
       this.change(() => {
         updateBadge();
         render();
