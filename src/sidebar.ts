@@ -137,6 +137,9 @@ export class Sidebar implements vscode.WebviewViewProvider {
     web.html = `<!doctype html><html><head><meta charset="utf-8">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${web.cspSource}; font-src ${web.cspSource}; style-src ${web.cspSource}; script-src ${web.cspSource};">
       <link rel="stylesheet" href="${asset('tabs.css')}"></head>
-      <body><main aria-label="Covalent Tabs"></main><script src="${asset('tabs.js')}"></script></body></html>`;
+      <body data-vscode-context='{"preventDefaultContextMenuItems":true}'>
+        <main aria-label="Covalent Tabs"></main>
+        <script src="${asset('tabs.js')}"></script>
+      </body></html>`;
   }
 }
