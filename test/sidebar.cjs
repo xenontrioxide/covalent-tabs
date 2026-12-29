@@ -79,6 +79,18 @@ render(false);
 assert.equal(root.className, '');
 const heading = root.querySelectorAll('.heading')[0];
 assert.equal(heading.children[0].className, 'folder');
+assert.deepEqual(JSON.parse(heading.dataset.vscodeContext), {
+  webviewSection: 'folder',
+  covalentTabsGroupId: group.id
+});
+for (const [i, row] of root.querySelectorAll('.file').entries()) {
+  assert.deepEqual(JSON.parse(row.dataset.vscodeContext), {
+    webviewSection: 'file',
+    covalentTabsGroupId: group.id,
+    covalentTabsFileKey: group.files[i].key
+  });
+  assert.equal(row.oncontextmenu, undefined);
+}
 assert.deepEqual(
   heading.children.slice(1).map(c => c.textContent),
   ['metrics_tests', '(3)', 'Metrics']

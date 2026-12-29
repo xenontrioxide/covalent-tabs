@@ -55,6 +55,10 @@
       const section = add(page, 'section', 'group');
       const heading = add(section, 'button', 'heading');
       heading.dataset.key = group.id;
+      heading.dataset.vscodeContext = JSON.stringify({
+        webviewSection: 'folder',
+        covalentTabsGroupId: group.id
+      });
       const folder = add(heading, 'span', 'folder');
       folder.setAttribute('aria-hidden', 'true');
       folder.style.color = group.color;
@@ -92,6 +96,11 @@
         const row = add(list, 'div', file.active ? 'file active' : 'file');
         row.style.setProperty('--accent', file.color);
         row.title = file.title;
+        row.dataset.vscodeContext = JSON.stringify({
+          webviewSection: 'file',
+          covalentTabsGroupId: group.id,
+          covalentTabsFileKey: file.key
+        });
         const open = add(row, 'button', 'open');
         open.dataset.key = file.key;
         if (file.active) {
@@ -127,10 +136,6 @@
           pick.title = 'Choose display target';
           pick.setAttribute('aria-label', 'Choose display target for ' + file.label);
           pick.onclick = () => send('choose', file.key);
-          row.oncontextmenu = e => {
-            e.preventDefault();
-            send('choose', file.key);
-          };
         }
         const close = add(row, 'button', 'close', icons.cross);
         close.title = 'Close ' + file.label;

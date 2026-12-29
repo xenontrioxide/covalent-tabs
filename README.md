@@ -49,7 +49,7 @@ If all files appear under **Miscellaneous**, check the [CMake configuration](#cm
 
 In the example above, both targets use `version.cpp`. The two rows open the same tab. Closing it removes both rows.
 
-To display a shared file under one target, right-click the file or click its diamond or target count, then select a target. This choice applies to that file in the current workspace. Select **Use workspace setting** to clear it.
+To display a shared file under one target, click the diamond beside the file (or the × followed by the target count when color mixing is off), then select a target. This choice applies to that file in the current workspace. Select **Use workspace setting** to clear it.
 
 Set `covalentTabs.multipleTargets` to `project` to list shared files once under their common project. Files without a common project still appear under each target. These display settings have no effect on CMake or clangd.
 
