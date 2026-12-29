@@ -91,6 +91,9 @@ export class Sidebar implements vscode.WebviewViewProvider {
       fileCommand('covalentTabs.revealInExplorer', row =>
         vscode.commands.executeCommand('revealInExplorer', row.uri)
       ),
+      fileCommand('covalentTabs.openContainingFolder', row =>
+        vscode.commands.executeCommand('revealFileInOS', row.uri)
+      ),
       this.change(() => {
         updateBadge();
         render();

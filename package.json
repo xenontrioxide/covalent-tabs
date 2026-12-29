@@ -65,6 +65,11 @@
         "title": "Reveal in Explorer"
       },
       {
+        "command": "covalentTabs.openContainingFolder",
+        "category": "Covalent Tabs",
+        "title": "Open Containing Folder"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -88,6 +93,11 @@
           "command": "covalentTabs.revealInExplorer",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
           "group": "1_reveal@1"
+        },
+        {
+          "command": "covalentTabs.openContainingFolder",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "1_reveal@2"
         }
       ],
       "commandPalette": [
@@ -97,6 +107,10 @@
         },
         {
           "command": "covalentTabs.revealInExplorer",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.openContainingFolder",
           "when": "false"
         }
       ],

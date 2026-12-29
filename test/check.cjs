@@ -193,6 +193,10 @@ async function test() {
   await reveal({ covalentTabsFileKey: testMain.key });
   assert.equal(opened.cmd, 'revealInExplorer');
   assert.deepEqual(opened.args, [tabs[7].input.uri]);
+  const openFolder = commands.get('covalentTabs.openContainingFolder');
+  await openFolder({ covalentTabsFileKey: testMain.key });
+  assert.equal(opened.cmd, 'revealFileInOS');
+  assert.deepEqual(opened.args, [tabs[7].input.uri]);
   await openToSide({ covalentTabsFileKey: copies[1].key });
   assert.equal(opened.cmd, 'vscode.open');
   assert.equal(opened.args[0], tabs[3].input.uri);
