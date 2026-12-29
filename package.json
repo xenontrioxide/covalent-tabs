@@ -1,0 +1,302 @@
+{
+  "name": "covalent-tabs",
+  "publisher": "local",
+  "displayName": "Covalent Tabs",
+  "version": "0.1.0",
+  "license": "0BSD",
+  "description": "Browse open files by CMake target and project, with unmatched files in Miscellaneous.",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "main": "./out/extension.js",
+  "categories": [
+    "Other"
+  ],
+  "private": true,
+  "files": [
+    "out/*.js",
+    "media/tabs.js",
+    "media/tabs.css",
+    "media/covalent.svg",
+    "media/folder-*.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "vscode:prepublish": "npm test",
+    "package": "vsce package --no-dependencies --allow-missing-repository --out covalent-tabs.vsix",
+    "precompile": "node -e \"require('node:fs').rmSync('out', { recursive: true, force: true })\"",
+    "compile": "tsc -p media && tsc -p .",
+    "format": "prettier --write src media/tabs.js media/webview.d.ts test eslint.config.mjs",
+    "lint": "eslint src media test eslint.config.mjs && prettier --check src media/tabs.js media/webview.d.ts test eslint.config.mjs",
+    "pretest": "npm run compile && npm run lint",
+    "test": "node --test test/check.cjs test/sidebar.cjs test/palette.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.106.0",
+    "@typescript-eslint/parser": "8.79.0",
+    "@vscode/vsce": "3.6.2",
+    "eslint": "9.39.5",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  },
+  "contributes": {
+    "views": {
+      "covalent-tabs": [
+        {
+          "id": "covalentTabs.open",
+          "name": "Covalent Tabs",
+          "type": "webview",
+          "order": 0,
+          "icon": "media/covalent.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "covalentTabs.refresh",
+        "category": "Covalent Tabs",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "covalentTabs.toggleFileBars",
+        "category": "Covalent Tabs",
+        "title": "Toggle File Bars",
+        "icon": "$(layout-sidebar-left)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "covalentTabs.refresh",
+          "when": "view == covalentTabs.open",
+          "group": "navigation"
+        },
+        {
+          "command": "covalentTabs.toggleFileBars",
+          "when": "view == covalentTabs.open",
+          "group": "navigation@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Covalent Tabs",
+      "properties": {
+        "covalentTabs.buildDirectory": {
+          "type": "string",
+          "default": "build",
+          "scope": "resource",
+          "description": "CMake build directory relative to this workspace folder, or absolute. Empty disables discovery."
+        },
+        "covalentTabs.configuration": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Configuration name, or empty for the first."
+        },
+        "covalentTabs.multipleTargets": {
+          "type": "string",
+          "enum": [
+            "project",
+            "all"
+          ],
+          "default": "all",
+          "description": "Show files with multiple owners under their common project or under each target."
+        },
+        "covalentTabs.projectLabel": {
+          "type": "string",
+          "enum": [
+            "description",
+            "title",
+            "off"
+          ],
+          "default": "description",
+          "description": "Display the project beside each target, in its title, or omit it."
+        },
+        "covalentTabs.mixColors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mix all owning target colors on shared files. Turn this off to use the displayed group color for each bar and hide the diamond."
+        },
+        "covalentTabs.showFileBars": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show colored bars beside file icons. Turn off to align file icons with the folders."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "covalentTabs.group1",
+        "description": "Group color 1",
+        "defaults": {
+          "dark": "#69BBFF",
+          "light": "#006DB0",
+          "highContrast": "#69BBFF",
+          "highContrastLight": "#006DB0"
+        }
+      },
+      {
+        "id": "covalentTabs.group2",
+        "description": "Group color 2",
+        "defaults": {
+          "dark": "#FFA056",
+          "light": "#AD5100",
+          "highContrast": "#FFA056",
+          "highContrastLight": "#AD5100"
+        }
+      },
+      {
+        "id": "covalentTabs.group3",
+        "description": "Group color 3",
+        "defaults": {
+          "dark": "#63D89A",
+          "light": "#197342",
+          "highContrast": "#63D89A",
+          "highContrastLight": "#197342"
+        }
+      },
+      {
+        "id": "covalentTabs.group4",
+        "description": "Group color 4",
+        "defaults": {
+          "dark": "#E296FF",
+          "light": "#9638B8",
+          "highContrast": "#E296FF",
+          "highContrastLight": "#9638B8"
+        }
+      },
+      {
+        "id": "covalentTabs.group5",
+        "description": "Group color 5",
+        "defaults": {
+          "dark": "#FFE16C",
+          "light": "#876900",
+          "highContrast": "#FFE16C",
+          "highContrastLight": "#876900"
+        }
+      },
+      {
+        "id": "covalentTabs.group6",
+        "description": "Group color 6",
+        "defaults": {
+          "dark": "#FF7F98",
+          "light": "#CA2649",
+          "highContrast": "#FF7F98",
+          "highContrastLight": "#CA2649"
+        }
+      },
+      {
+        "id": "covalentTabs.group7",
+        "description": "Group color 7",
+        "defaults": {
+          "dark": "#48DBE2",
+          "light": "#00797E",
+          "highContrast": "#48DBE2",
+          "highContrastLight": "#00797E"
+        }
+      },
+      {
+        "id": "covalentTabs.group8",
+        "description": "Group color 8",
+        "defaults": {
+          "dark": "#B1A3FF",
+          "light": "#5D47C0",
+          "highContrast": "#B1A3FF",
+          "highContrastLight": "#5D47C0"
+        }
+      },
+      {
+        "id": "covalentTabs.group9",
+        "description": "Group color 9",
+        "defaults": {
+          "dark": "#ACDD63",
+          "light": "#527600",
+          "highContrast": "#ACDD63",
+          "highContrastLight": "#527600"
+        }
+      },
+      {
+        "id": "covalentTabs.group10",
+        "description": "Group color 10",
+        "defaults": {
+          "dark": "#FF94CC",
+          "light": "#B12B79",
+          "highContrast": "#FF94CC",
+          "highContrastLight": "#B12B79"
+        }
+      },
+      {
+        "id": "covalentTabs.group11",
+        "description": "Group color 11",
+        "defaults": {
+          "dark": "#5E9BFF",
+          "light": "#164CB3",
+          "highContrast": "#5E9BFF",
+          "highContrastLight": "#164CB3"
+        }
+      },
+      {
+        "id": "covalentTabs.group12",
+        "description": "Group color 12",
+        "defaults": {
+          "dark": "#D4AE81",
+          "light": "#865829",
+          "highContrast": "#D4AE81",
+          "highContrastLight": "#865829"
+        }
+      },
+      {
+        "id": "covalentTabs.group13",
+        "description": "Group color 13",
+        "defaults": {
+          "dark": "#61C3AC",
+          "light": "#06695A",
+          "highContrast": "#61C3AC",
+          "highContrastLight": "#06695A"
+        }
+      },
+      {
+        "id": "covalentTabs.group14",
+        "description": "Group color 14",
+        "defaults": {
+          "dark": "#FF755E",
+          "light": "#C33218",
+          "highContrast": "#FF755E",
+          "highContrastLight": "#C33218"
+        }
+      },
+      {
+        "id": "covalentTabs.group15",
+        "description": "Group color 15",
+        "defaults": {
+          "dark": "#B6C5D8",
+          "light": "#4B617A",
+          "highContrast": "#B6C5D8",
+          "highContrastLight": "#4B617A"
+        }
+      },
+      {
+        "id": "covalentTabs.group16",
+        "description": "Group color 16",
+        "defaults": {
+          "dark": "#D6B4FF",
+          "light": "#713597",
+          "highContrast": "#D6B4FF",
+          "highContrastLight": "#713597"
+        }
+      }
+    ],
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "covalent-tabs",
+          "title": "Covalent Tabs",
+          "icon": "media/covalent.svg"
+        }
+      ]
+    }
+  }
+}

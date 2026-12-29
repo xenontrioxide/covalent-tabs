@@ -1,0 +1,37 @@
+name: Release Covalent Tabs
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check that the tag matches package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - name: Build and test
+        run: |
+          npm ci --ignore-scripts
+          npm run package
+      - name: Publish the VSIX on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package="covalent-tabs-${GITHUB_REF_NAME#v}.vsix"
+          mv covalent-tabs.vsix "$package"
+          gh release create "$GITHUB_REF_NAME" "$package" --verify-tag --generate-notes

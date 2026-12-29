@@ -1,0 +1,142 @@
+import * as vscode from 'vscode';
+import type { FileInfo, SidebarGroup, SidebarModel } from './model';
+import { icons } from './icons';
+import { loadSeti, setiDirectory } from './seti';
+
+// Only the host knows the actual tabs. Messages never supply paths or commands.
+export interface SidebarRow extends FileInfo {
+  uri: vscode.Uri;
+  tab: vscode.Tab;
+  command: vscode.Command;
+  choose: () => Promise<void>;
+}
+
+export class Sidebar implements vscode.WebviewViewProvider {
+  constructor(
+    private root: vscode.Uri,
+    private rows: () => SidebarGroup<SidebarRow>[],
+    private change: vscode.Event<void>
+  ) {}
+
+  resolveWebviewView(view: vscode.WebviewView) {
+    const web = view.webview;
+    const media = vscode.Uri.joinPath(this.root, 'media');
+    const setiRoot = setiDirectory();
+    web.options = {
+      enableScripts: true,
+      localResourceRoots: setiRoot ? [media, setiRoot] : [media]
+    };
+    const font =
+      setiRoot && web.asWebviewUri(vscode.Uri.joinPath(setiRoot, 'seti.woff')).toString();
+    let lookup: Awaited<ReturnType<typeof loadSeti>> | undefined;
+    const asset = (name: string) => web.asWebviewUri(vscode.Uri.joinPath(media, name));
+    const actions = new Map<string, SidebarRow>();
+    const updateBadge = () => {
+      const count = vscode.window.tabGroups.all.reduce((sum, pane) => sum + pane.tabs.length, 0);
+      if (count === 0) {
+        view.badge = undefined;
+        return;
+      }
+      const tooltip = count === 1 ? '1 open tab' : `${count} open tabs`;
+      view.badge = { value: count, tooltip };
+    };
+
+    const render = () => {
+      if (!view.visible) {
+        return;
+      }
+      actions.clear();
+      const config = vscode.workspace.getConfiguration('covalentTabs');
+      const languages = new Map<string, string>();
+      for (const doc of vscode.workspace.textDocuments) {
+        languages.set(doc.uri.toString(), doc.languageId);
+      }
+      const groups = this.rows().map(group => ({
+        ...group,
+        files: group.files.map(file => {
+          actions.set(file.key, file);
+          const { key, label, title, color, count, tab } = file;
+          return {
+            key,
+            label,
+            title,
+            color,
+            count,
+            icon: lookup?.(file.uri.path, languages.get(file.uri.toString())),
+            active: tab.isActive && tab.group.isActive
+          };
+        })
+      }));
+      const model: SidebarModel = {
+        groups,
+        icons,
+        font,
+        showFileBars: config.get('showFileBars', true),
+        mix: config.get('mixColors', true)
+      };
+      web.postMessage(model).then(undefined, (error: unknown) => {
+        console.error('Covalent Tabs failed to update the sidebar', error);
+      });
+    };
+    updateBadge();
+    const listeners = [
+      this.change(() => {
+        updateBadge();
+        render();
+      }),
+      view.onDidChangeVisibility(render),
+      web.onDidReceiveMessage(async message => {
+        if (message?.action === 'ready') {
+          render();
+          return;
+        }
+        const row = actions.get(message?.key);
+        if (!row) {
+          return;
+        }
+        try {
+          switch (message.action) {
+            case 'open':
+              await vscode.commands.executeCommand(
+                row.command.command,
+                ...(row.command.arguments ?? [])
+              );
+              break;
+            case 'close':
+              await vscode.window.tabGroups.close(row.tab);
+              break;
+            case 'choose':
+              if (row.count > 1) {
+                await row.choose();
+              }
+              break;
+          }
+        } catch (error: unknown) {
+          console.error('Covalent Tabs could not perform the file action', error);
+        }
+      })
+    ];
+    let disposed = false;
+    view.onDidDispose(() => {
+      disposed = true;
+      listeners.forEach(d => d.dispose());
+    });
+    if (setiRoot) {
+      loadSeti(setiRoot)
+        .then(resolve => {
+          if (disposed) {
+            return;
+          }
+          lookup = resolve;
+          render();
+        })
+        .catch((error: unknown) => {
+          console.error('Covalent Tabs could not load the Seti icon mapping', error);
+        });
+    }
+    web.html = `<!doctype html><html><head><meta charset="utf-8">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${web.cspSource}; font-src ${web.cspSource}; style-src ${web.cspSource}; script-src ${web.cspSource};">
+      <link rel="stylesheet" href="${asset('tabs.css')}"></head>
+      <body><main aria-label="Covalent Tabs"></main><script src="${asset('tabs.js')}"></script></body></html>`;
+  }
+}

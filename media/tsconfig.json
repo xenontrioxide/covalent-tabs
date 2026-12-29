@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "allowJs": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "checkJs": true,
+    "noEmit": true
+  },
+  "include": ["tabs.js", "webview.d.ts"]
+}

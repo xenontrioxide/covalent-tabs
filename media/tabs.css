@@ -1,0 +1,61 @@
+* { box-sizing: border-box; }
+body {
+  background: var(--vscode-sideBar-background, transparent);
+  padding: 0;
+  margin: 0;
+  color: var(--vscode-sideBar-foreground, var(--vscode-foreground, #eee));
+  font: var(--vscode-font-size, 13px) var(--vscode-font-family, sans-serif);
+}
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 1px solid var(--vscode-focusBorder, #9cf); outline-offset: -1px; }
+main { padding-bottom: 6px; }
+.heading, .file { display: flex; min-height: 22px; }
+.heading:hover, .file:hover { background: var(--vscode-list-hoverBackground, #ffffff12); }
+.heading {
+  width: 100%; text-align: left; align-items: center; gap: 5px;
+  padding: 0 5px 0 8px;
+}
+.heading::before {
+  content: ''; flex: none; width: 7px; height: 7px; margin: -3px 5px 0 1px;
+  border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.heading[aria-expanded=false]::before { transform: rotate(-45deg); margin-top: 0; }
+.folder {
+  flex: 0 0 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: url('./folder-closed.svg') center / contain no-repeat;
+}
+.heading[aria-expanded=true] .folder { mask-image: url('./folder-open.svg'); }
+.name, .parent, .details { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count, .parent, .details { color: var(--vscode-descriptionForeground, #aaa); font-size: .92em; }
+.parent { flex-shrink: 2; }
+.details { flex-shrink: 3; }
+.file.active {
+  background: var(--vscode-list-inactiveSelectionBackground, #8883);
+  color: var(--vscode-list-inactiveSelectionForeground, inherit);
+}
+body.vscode-high-contrast .active, body.vscode-high-contrast-light .active { outline: 1px solid currentColor; outline-offset: -1px; }
+
+/* Center the 20px symbol under the 16px folder when the bar is hidden. */
+.open {
+  flex: 1; display: flex; align-items: center; gap: 5px;
+  text-align: left; min-width: 0; padding: 0 6px 0 24px;
+}
+.with-bars .open { padding-left: 31px; }
+.with-bars .open::before {
+  content: ''; flex: 0 0 3px; height: 16px;
+  border-radius: 1px; background: var(--accent);
+}
+.symbol {
+  flex: 0 0 20px; height: 22px; display: grid; place-items: center;
+  font: normal 1.5em/22px Seti; color: var(--vscode-symbolIcon-fileForeground, inherit);
+  visibility: hidden;
+}
+.seti-ready .symbol { visibility: visible; }
+.shared .name, .shared .owners { color: var(--accent); }
+.owners { flex: none; font-size: .85em; padding: 0 5px; opacity: .9; }
+.close { flex: none; display: none; font-size: 1.25em; width: 22px; }
+.file:hover .close, .file:focus-within .close { display: block; }
+.close:hover, .owners:hover { background: #8884; }
+.info { line-height: 1.5; margin: 10px 4px; color: var(--vscode-descriptionForeground, #aaa); }
