@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import * as vscode from 'vscode';
 import type { FileInfo, SidebarGroup, SidebarModel } from './model';
 import { icons } from './icons';
@@ -98,6 +99,9 @@ export class Sidebar implements vscode.WebviewViewProvider {
         const cwd = vscode.Uri.joinPath(row.uri, '..');
         vscode.window.createTerminal({ cwd }).show();
       }),
+      fileCommand('covalentTabs.copyFileName', row =>
+        vscode.env.clipboard.writeText(basename(row.uri.fsPath))
+      ),
       this.change(() => {
         updateBadge();
         render();

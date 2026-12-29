@@ -14,8 +14,15 @@ const commands = new Map(),
   options = new Map();
 const listener = () => ({ dispose() {} });
 let view, selection, closed, provider, opened, receive, data;
-let terminalDirectory;
+let terminalDirectory, clipboardText;
 const vscode = {
+  env: {
+    clipboard: {
+      async writeText(text) {
+        clipboardText = text;
+      }
+    }
+  },
   ViewColumn: { Beside: -2 },
   Uri: { file: uri, joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts)) },
   FileSystemError: class extends Error {},
@@ -208,6 +215,14 @@ async function test() {
   assert.equal(terminalDirectory, undefined);
   await openTerminal({ covalentTabsFileKey: testMain.key });
   assert.equal(terminalDirectory, path.join(root, 'metrics', 'tests'));
+  const copyFileName = commands.get('covalentTabs.copyFileName');
+  await copyFileName({ covalentTabsFileKey: 'stale' });
+  assert.equal(clipboardText, undefined);
+  tabs[3].isDirty = true;
+  await receive({ action: 'ready' });
+  await copyFileName({ covalentTabsFileKey: copies[1].key });
+  assert.equal(clipboardText, 'version.hpp');
+  tabs[3].isDirty = false;
   await openToSide({ covalentTabsFileKey: copies[1].key });
   assert.equal(opened.cmd, 'vscode.open');
   assert.equal(opened.args[0], tabs[3].input.uri);
