@@ -12,6 +12,16 @@ export interface SidebarRow extends FileInfo {
   choose: () => Promise<void>;
 }
 
+export type HostGroup = SidebarGroup<SidebarRow> & { directory?: vscode.Uri };
+
+interface MenuContext {
+  webviewSection?: string;
+  covalentTabsFileKey?: string;
+  covalentTabsGroupId?: string;
+}
+
+type Action<T> = (item: T) => void | Thenable<unknown>;
+
 async function setTabPinned(row: SidebarRow, pinned: boolean) {
   if (row.tab.isPinned === pinned) {
     return;
@@ -45,7 +55,7 @@ async function setTabPinned(row: SidebarRow, pinned: boolean) {
 export class Sidebar implements vscode.WebviewViewProvider {
   constructor(
     private root: vscode.Uri,
-    private rows: () => SidebarGroup<SidebarRow>[],
+    private rows: () => HostGroup[],
     private change: vscode.Event<void>,
     private setTargetPinned: (id: string, pinned: boolean) => Promise<void>
   ) {}
@@ -63,7 +73,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
     let lookup: Awaited<ReturnType<typeof loadSeti>> | undefined;
     const asset = (name: string) => web.asWebviewUri(vscode.Uri.joinPath(media, name));
     const actions = new Map<string, SidebarRow>();
-    let displayedGroups: SidebarGroup<SidebarRow>[] = [];
+    let displayedGroups: HostGroup[] = [];
     const updateBadge = () => {
       const count = vscode.window.tabGroups.all.reduce((sum, pane) => sum + pane.tabs.length, 0);
       if (count === 0) {
@@ -85,7 +95,8 @@ export class Sidebar implements vscode.WebviewViewProvider {
         languages.set(doc.uri.toString(), doc.languageId);
       }
       displayedGroups = this.rows();
-      const groups = displayedGroups.map(group => ({
+      const groups = displayedGroups.map(({ directory, ...group }) => ({
+        hasDirectory: !!directory,
         ...group,
         files: group.files.map(file => {
           actions.set(file.key, file);
@@ -114,27 +125,22 @@ export class Sidebar implements vscode.WebviewViewProvider {
       });
     };
     updateBadge();
-    const fileCommand = (id: string, run: (row: SidebarRow) => void | Thenable<unknown>) =>
-      vscode.commands.registerCommand(id, (context?: { covalentTabsFileKey?: string }) => {
+    const menuCommand = (id: string, file?: Action<SidebarRow>, folder?: Action<HostGroup>) =>
+      vscode.commands.registerCommand(id, (context?: MenuContext) => {
+        if (context?.webviewSection === 'folder') {
+          const group = displayedGroups.find(item => item.id === context.covalentTabsGroupId);
+          return group ? folder?.(group) : undefined;
+        }
         const key = context?.covalentTabsFileKey;
         const row = key && actions.get(key);
-        return row ? run(row) : undefined;
+        return row ? file?.(row) : undefined;
       });
 
-    const folderCommand = (
-      id: string,
-      run: (group: SidebarGroup<SidebarRow>) => void | Thenable<unknown>
-    ) =>
-      vscode.commands.registerCommand(
-        id,
-        (context?: { webviewSection?: string; covalentTabsGroupId?: string }) => {
-          if (context?.webviewSection !== 'folder') {
-            return;
-          }
-          const group = displayedGroups.find(item => item.id === context.covalentTabsGroupId);
-          return group ? run(group) : undefined;
-        }
-      );
+    const fileCommand = (id: string, run: Action<SidebarRow>) => menuCommand(id, run);
+    const folderCommand = (id: string, run: Action<HostGroup>) => menuCommand(id, undefined, run);
+    const locationCommand = (id: string, file: Action<SidebarRow>, directory: Action<vscode.Uri>) =>
+      menuCommand(id, file, group => (group.directory ? directory(group.directory) : undefined));
+    const openTerminal = (cwd: vscode.Uri) => vscode.window.createTerminal({ cwd }).show();
 
     const closeUnpinned = (tabs: vscode.Tab[]) => {
       const protectedTabs = new Set(
@@ -146,7 +152,8 @@ export class Sidebar implements vscode.WebviewViewProvider {
       return unpinned.length ? vscode.window.tabGroups.close(unpinned) : undefined;
     };
 
-    const closeMatching = (select: (group: SidebarGroup<SidebarRow>, index: number) => boolean) => {
+    const closeAll = () => closeUnpinned(vscode.window.tabGroups.all.flatMap(group => group.tabs));
+    const closeMatching = (select: (group: HostGroup, index: number) => boolean) => {
       const selected = new Set<vscode.Tab>();
       const retained = new Set<vscode.Tab>();
       for (const group of displayedGroups) {
@@ -170,7 +177,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
       return closeMatching((candidate, index) => candidate === group && select(index, current));
     };
 
-    const setExpanded = (groups: SidebarGroup<SidebarRow>[], expanded: boolean) => {
+    const setExpanded = (groups: HostGroup[], expanded: boolean) => {
       const update: FolderUpdate = { folderIds: groups.map(group => group.id), expanded };
       return web.postMessage(update);
     };
@@ -195,16 +202,25 @@ export class Sidebar implements vscode.WebviewViewProvider {
         )
       ),
       fileCommand('covalentTabs.openToSide', row => row.open(vscode.ViewColumn.Beside)),
-      fileCommand('covalentTabs.revealInExplorer', row =>
-        vscode.commands.executeCommand('revealInExplorer', row.uri)
+      locationCommand(
+        'covalentTabs.revealInExplorer',
+        row => vscode.commands.executeCommand('revealInExplorer', row.uri),
+        directory => vscode.commands.executeCommand('revealInExplorer', directory)
       ),
-      fileCommand('covalentTabs.openContainingFolder', row =>
-        vscode.commands.executeCommand('revealFileInOS', row.uri)
+      locationCommand(
+        'covalentTabs.openContainingFolder',
+        row => vscode.commands.executeCommand('revealFileInOS', row.uri),
+        directory =>
+          vscode.commands.executeCommand(
+            'revealFileInOS',
+            vscode.Uri.joinPath(directory, 'CMakeLists.txt')
+          )
       ),
-      fileCommand('covalentTabs.openTerminal', row => {
-        const cwd = vscode.Uri.joinPath(row.uri, '..');
-        vscode.window.createTerminal({ cwd }).show();
-      }),
+      locationCommand(
+        'covalentTabs.openTerminal',
+        row => openTerminal(vscode.Uri.joinPath(row.uri, '..')),
+        openTerminal
+      ),
       fileCommand('covalentTabs.copyFileName', row =>
         vscode.env.clipboard.writeText(basename(row.uri.fsPath))
       ),
@@ -221,9 +237,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
       folderCommand('covalentTabs.closeOtherTargets', group =>
         closeMatching(candidate => candidate !== group)
       ),
-      fileCommand('covalentTabs.closeAll', () =>
-        closeUnpinned(vscode.window.tabGroups.all.flatMap(group => group.tabs))
-      ),
+      menuCommand('covalentTabs.closeAll', closeAll, closeAll),
       this.change(() => {
         updateBadge();
         render();

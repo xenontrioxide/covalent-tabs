@@ -260,6 +260,20 @@ async function test() {
       webviewSection: 'folder',
       covalentTabsGroupId: groups().get(name).id
     });
+  const metrics = path.join(root, 'metrics');
+  assert.equal(cli.hasDirectory, true);
+  assert.equal(g.get('Miscellaneous').hasDirectory, false);
+  await folderAction('revealInExplorer', 'Metrics');
+  assert.equal(opened.cmd, 'revealInExplorer');
+  assert.equal(opened.args[0].fsPath, metrics);
+  await folderAction('openContainingFolder', 'metrics_tests');
+  assert.equal(opened.cmd, 'revealFileInOS');
+  assert.equal(opened.args[0].fsPath, path.join(metrics, 'CMakeLists.txt'));
+  await folderAction('openTerminal', 'metrics_cli');
+  assert.equal(terminalDirectory, metrics);
+  terminalDirectory = undefined;
+  await folderAction('openTerminal', 'Miscellaneous');
+  assert.equal(terminalDirectory, undefined);
   await commands.get('covalentTabs.closeOtherTargets')({
     webviewSection: 'file',
     covalentTabsGroupId: cli.id
@@ -277,7 +291,8 @@ async function test() {
   assert.equal(data.groups[0].files.find(file => file.key === testMain.key).pinned, true);
   await folderAction('closeAllInTarget', 'metrics_tests');
   assert.equal(closed, undefined);
-  await closeFromMenu('closeAll', source);
+  await folderAction('closeAll', 'Miscellaneous');
+  assert.ok(!closed.includes(tabs[7]));
   assert.ok(!closed.includes(tabs[2]) && !closed.includes(tabs[3]));
   assert.ok(closed.includes(tabs[6]));
   await receive({ action: 'unpinTarget', key: data.groups[0].id });

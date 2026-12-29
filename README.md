@@ -53,6 +53,12 @@ To display a shared file under one target, click the diamond beside the file (or
 
 Set `covalentTabs.multipleTargets` to `project` to list shared files once under their common project. Files without a common project still appear under each target. These display settings have no effect on CMake or clangd.
 
+## Folder shortcuts
+
+Right-click a target or project to reveal its source directory in Explorer, open it in the system file manager, or start a terminal there. The directory comes from the `CMakeLists.txt` that defines the target or project. **Miscellaneous** has no single source directory, so these shortcuts are hidden.
+
+**Close All** closes unpinned tabs across all editor groups. To close just one folder’s tabs, choose **Close All in Target**.
+
 ## Pinning
 
 Right-click a file and choose **Pin Tab** to pin it in VS Code. A shared tab shows the same pin under each target.

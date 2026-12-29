@@ -25,7 +25,7 @@ interface DisplayFile extends FileInfo {
 }
 
 export interface SidebarModel {
-  groups: SidebarGroup<DisplayFile>[];
+  groups: (SidebarGroup<DisplayFile> & { hasDirectory: boolean })[];
   icons: typeof icons;
   font?: string;
   showFileBars: boolean;

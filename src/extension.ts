@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 import { Group, placement } from './cmake';
 import { SharedColors } from './sharedColors';
-import { Sidebar, SidebarRow } from './sidebar';
-import type { SidebarGroup } from './model';
+import { Sidebar, SidebarRow, HostGroup } from './sidebar';
 import { Palette } from './colors';
 import { icons } from './icons';
 import { CMakeProjects } from './projects';
@@ -157,7 +156,7 @@ class CovalentTabs implements vscode.Disposable {
     return groups.map(group => this.palette.token(group.id));
   }
 
-  sidebarRows(): SidebarGroup<SidebarRow>[] {
+  sidebarRows(): HostGroup[] {
     const config = vscode.workspace.getConfiguration('covalentTabs');
     const mode = config.get<string>('projectLabel', 'description');
     const blend = config.get('mixColors', true);
@@ -189,6 +188,7 @@ class CovalentTabs implements vscode.Disposable {
     return this.headers
       .map(({ group, files }) => ({
         id: group.id,
+        directory: group.directory,
         isTarget: !!group.project,
         pinned: this.pinnedTargets.has(group.id),
         color: this.colors.resolve([this.palette.token(group.id)]),

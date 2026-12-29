@@ -62,6 +62,7 @@ assert.equal(sent.pop().action, 'ready');
 
 const group = {
   id: 'example',
+  hasDirectory: true,
   isTarget: true,
   pinned: true,
   label: 'metrics_tests',
@@ -100,6 +101,7 @@ assert.equal(root.querySelectorAll('.file')[1].querySelectorAll('.pin').length, 
 assert.deepEqual(JSON.parse(header.dataset.vscodeContext), {
   webviewSection: 'folder',
   covalentTabsGroupId: group.id,
+  covalentTabsHasDirectory: true,
   covalentTabsIsTarget: true,
   covalentTabsPinned: true,
   covalentTabsExpanded: true

@@ -87,6 +87,7 @@
         header.dataset.vscodeContext = JSON.stringify({
           webviewSection: 'folder',
           covalentTabsGroupId: group.id,
+          covalentTabsHasDirectory: group.hasDirectory,
           covalentTabsIsTarget: group.isTarget,
           covalentTabsPinned: group.pinned,
           covalentTabsExpanded: expanded

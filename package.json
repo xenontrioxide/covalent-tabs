@@ -187,17 +187,17 @@
         },
         {
           "command": "covalentTabs.revealInExplorer",
-          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
           "group": "1_reveal@1"
         },
         {
           "command": "covalentTabs.openContainingFolder",
-          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
           "group": "1_reveal@2"
         },
         {
           "command": "covalentTabs.openTerminal",
-          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
           "group": "1_reveal@3"
         },
         {
@@ -242,7 +242,7 @@
         },
         {
           "command": "covalentTabs.closeAll",
-          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || webviewSection == 'folder')",
           "group": "3_close@5"
         },
         {

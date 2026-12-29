@@ -24,6 +24,7 @@ export interface Group {
   id: string;
   name: string;
   project?: Group;
+  directory?: vscode.Uri;
 }
 
 export type CMakeIndex = Map<string, Group[]>;
@@ -101,6 +102,7 @@ export async function readCMakeIndex(
     const directory = directories.find(d => d.projectIndex === i)?.source;
     return {
       id: JSON.stringify([root, 'project', directory, name]),
+      directory: typeof directory === 'string' ? resolveFile(sourceRoot, directory) : undefined,
       name: text(name, 'project name')
     };
   });
@@ -128,7 +130,12 @@ export async function readCMakeIndex(
       continue;
     }
     const project = projectAt(entry.projectIndex);
+    const directory =
+      typeof entry.directoryIndex === 'number'
+        ? directories[entry.directoryIndex]?.source
+        : undefined;
     const group = {
+      directory: typeof directory === 'string' ? resolveFile(sourceRoot, directory) : undefined,
       id: JSON.stringify([project.id, 'target', entry.name]),
       name: text(entry.name, 'target name'),
       project
