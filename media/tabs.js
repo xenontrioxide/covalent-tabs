@@ -27,6 +27,15 @@
     return element;
   }
 
+  /** @param {HTMLElement} parent @param {string} label @param {() => void} unpin */
+  function addPin(parent, label, unpin) {
+    const pin = add(parent, 'button', 'pin');
+    pin.title = label;
+    pin.setAttribute('aria-label', label);
+    pin.onclick = unpin;
+    pin.onauxclick = event => event.stopPropagation();
+  }
+
   let fontRequested = false;
 
   /** @param {import('../src/model').SidebarModel} model */
@@ -56,7 +65,8 @@
     folders.clear();
     for (const group of groups) {
       const section = add(page, 'section', 'group');
-      const heading = add(section, 'button', 'heading');
+      const header = add(section, 'div', 'header');
+      const heading = add(header, 'button', 'heading');
       heading.dataset.key = group.id;
       const folder = add(heading, 'span', 'folder');
       folder.setAttribute('aria-hidden', 'true');
@@ -66,14 +76,19 @@
       if (group.parent) {
         add(heading, 'span', 'parent', group.parent);
       }
+      if (group.pinned) {
+        addPin(header, 'Unpin target ' + group.label, () => send('unpinTarget', group.id));
+      }
       const list = add(section, 'div', 'files');
       /** @param {boolean} expanded */
       const setExpanded = expanded => {
         list.hidden = !expanded;
         heading.setAttribute('aria-expanded', String(expanded));
-        heading.dataset.vscodeContext = JSON.stringify({
+        header.dataset.vscodeContext = JSON.stringify({
           webviewSection: 'folder',
           covalentTabsGroupId: group.id,
+          covalentTabsIsTarget: group.isTarget,
+          covalentTabsPinned: group.pinned,
           covalentTabsExpanded: expanded
         });
         if (expanded) {
@@ -107,6 +122,7 @@
         row.dataset.vscodeContext = JSON.stringify({
           webviewSection: 'file',
           covalentTabsGroupId: group.id,
+          covalentTabsPinned: file.pinned,
           covalentTabsFileKey: file.key
         });
         const open = add(row, 'button', 'open');
@@ -144,6 +160,9 @@
           pick.title = 'Choose display target';
           pick.setAttribute('aria-label', 'Choose display target for ' + file.label);
           pick.onclick = () => send('choose', file.key);
+        }
+        if (file.pinned) {
+          addPin(row, 'Unpin tab ' + file.label, () => send('unpinTab', file.key));
         }
         const close = add(row, 'button', 'close', icons.cross);
         close.title = 'Close ' + file.label;

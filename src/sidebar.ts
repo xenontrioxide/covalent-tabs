@@ -12,16 +12,42 @@ export interface SidebarRow extends FileInfo {
   choose: () => Promise<void>;
 }
 
-function closeUnpinned(tabs: vscode.Tab[]) {
-  const unpinned = tabs.filter(tab => !tab.isPinned);
-  return unpinned.length ? vscode.window.tabGroups.close(unpinned) : undefined;
+async function setTabPinned(row: SidebarRow, pinned: boolean) {
+  if (row.tab.isPinned === pinned) {
+    return;
+  }
+  const command = pinned ? 'workbench.action.pinEditor' : 'workbench.action.unpinEditor';
+  // A URI alone cannot identify a particular split editor.
+  const matches = vscode.window.tabGroups.all
+    .flatMap(group => group.tabs)
+    .filter(tab => {
+      const input = tab.input;
+      return (
+        input &&
+        typeof input === 'object' &&
+        'uri' in input &&
+        String(input.uri) === row.uri.toString()
+      );
+    });
+  if (!matches.includes(row.tab)) {
+    return;
+  }
+  if (matches.length === 1) {
+    await vscode.commands.executeCommand(command, row.uri);
+    return;
+  }
+  await row.open();
+  if (row.tab.isActive && row.tab.group.isActive) {
+    await vscode.commands.executeCommand(command);
+  }
 }
 
 export class Sidebar implements vscode.WebviewViewProvider {
   constructor(
     private root: vscode.Uri,
     private rows: () => SidebarGroup<SidebarRow>[],
-    private change: vscode.Event<void>
+    private change: vscode.Event<void>,
+    private setTargetPinned: (id: string, pinned: boolean) => Promise<void>
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView) {
@@ -71,6 +97,7 @@ export class Sidebar implements vscode.WebviewViewProvider {
             color,
             count,
             icon: lookup?.(file.uri.path, languages.get(file.uri.toString())),
+            pinned: tab.isPinned,
             active: tab.isActive && tab.group.isActive
           };
         })
@@ -109,6 +136,16 @@ export class Sidebar implements vscode.WebviewViewProvider {
         }
       );
 
+    const closeUnpinned = (tabs: vscode.Tab[]) => {
+      const protectedTabs = new Set(
+        displayedGroups
+          .filter(group => group.pinned)
+          .flatMap(group => group.files.map(file => file.tab))
+      );
+      const unpinned = tabs.filter(tab => !tab.isPinned && !protectedTabs.has(tab));
+      return unpinned.length ? vscode.window.tabGroups.close(unpinned) : undefined;
+    };
+
     const closeMatching = (select: (group: SidebarGroup<SidebarRow>, index: number) => boolean) => {
       const selected = new Set<vscode.Tab>();
       const retained = new Set<vscode.Tab>();
@@ -139,6 +176,14 @@ export class Sidebar implements vscode.WebviewViewProvider {
     };
 
     const listeners = [
+      fileCommand('covalentTabs.pinTab', row => setTabPinned(row, true)),
+      fileCommand('covalentTabs.unpinTab', row => setTabPinned(row, false)),
+      folderCommand('covalentTabs.pinTarget', group =>
+        group.isTarget ? this.setTargetPinned(group.id, true) : undefined
+      ),
+      folderCommand('covalentTabs.unpinTarget', group =>
+        group.isTarget ? this.setTargetPinned(group.id, false) : undefined
+      ),
       folderCommand('covalentTabs.expand', group => setExpanded([group], true)),
       folderCommand('covalentTabs.collapse', group => setExpanded([group], false)),
       folderCommand('covalentTabs.expandAll', () => setExpanded(displayedGroups, true)),
@@ -189,12 +234,22 @@ export class Sidebar implements vscode.WebviewViewProvider {
           render();
           return;
         }
-        const row = actions.get(message?.key);
-        if (!row) {
-          return;
-        }
         try {
+          if (message?.action === 'unpinTarget') {
+            const group = displayedGroups.find(item => item.id === message.key);
+            if (group?.isTarget && group.pinned) {
+              await this.setTargetPinned(group.id, false);
+            }
+            return;
+          }
+          const row = actions.get(message?.key);
+          if (!row) {
+            return;
+          }
           switch (message.action) {
+            case 'unpinTab':
+              await setTabPinned(row, false);
+              break;
             case 'open':
               await row.open();
               break;

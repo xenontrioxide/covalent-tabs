@@ -19,6 +19,7 @@
     "media/tabs.css",
     "media/covalent.svg",
     "media/folder-*.svg",
+    "media/pin.svg",
     "README.md",
     "LICENSE"
   ],
@@ -155,6 +156,26 @@
         "command": "covalentTabs.collapseOthers",
         "category": "Covalent Tabs",
         "title": "Collapse Others"
+      },
+      {
+        "command": "covalentTabs.pinTab",
+        "category": "Covalent Tabs",
+        "title": "Pin Tab"
+      },
+      {
+        "command": "covalentTabs.unpinTab",
+        "category": "Covalent Tabs",
+        "title": "Unpin Tab"
+      },
+      {
+        "command": "covalentTabs.pinTarget",
+        "category": "Covalent Tabs",
+        "title": "Pin Target"
+      },
+      {
+        "command": "covalentTabs.unpinTarget",
+        "category": "Covalent Tabs",
+        "title": "Unpin Target"
       }
     ],
     "menus": {
@@ -248,6 +269,26 @@
           "command": "covalentTabs.collapseOthers",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
           "group": "navigation@4"
+        },
+        {
+          "command": "covalentTabs.pinTab",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file' && !covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.unpinTab",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file' && covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.pinTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsIsTarget && !covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.unpinTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsIsTarget && covalentTabsPinned",
+          "group": "2_pin@1"
         }
       ],
       "commandPalette": [
@@ -321,6 +362,22 @@
         },
         {
           "command": "covalentTabs.collapseOthers",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.pinTab",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.unpinTab",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.pinTarget",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.unpinTarget",
           "when": "false"
         }
       ],

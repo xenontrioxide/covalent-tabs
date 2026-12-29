@@ -53,6 +53,14 @@ To display a shared file under one target, click the diamond beside the file (or
 
 Set `covalentTabs.multipleTargets` to `project` to list shared files once under their common project. Files without a common project still appear under each target. These display settings have no effect on CMake or clangd.
 
+## Pinning
+
+Right-click a file and choose **Pin Tab** to pin it in VS Code. A shared tab shows the same pin under each target.
+
+**Pin Target** moves a target to the top of Covalent Tabs and protects the tabs listed under it from bulk close commands in this view. The pin is saved per workspace and also applies to files opened later. Closing the last tab hides the target until a file in it opens again.
+
+Click a pin icon to unpin the tab or target. Unpinning a target preserves individual tab pins. Explicitly closing a single tab still works with either kind of pin.
+
 ## CMake configuration
 
 Covalent Tabs reads the CMake File API codemodel from an existing build directory. It does not run CMake.

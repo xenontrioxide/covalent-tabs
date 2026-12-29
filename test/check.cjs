@@ -120,6 +120,7 @@ const tabs = [
   'metrics/include/metrics/statistics.hpp'
 ].map(file => ({
   label: path.basename(file),
+  isPinned: false,
   group: { viewColumn: 1 },
   input: new vscode.TabInputText(uri(path.join(root, file)))
 }));
@@ -264,6 +265,36 @@ async function test() {
     covalentTabsGroupId: cli.id
   });
   assert.equal(closed, undefined);
+  await commands.get('covalentTabs.pinTab')({ covalentTabsFileKey: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.pinEditor', args: [tabs[7].input.uri] });
+  tabs[7].isPinned = true;
+  await folderAction('pinTarget', 'metrics_tests');
+  await activate();
+  assert.equal(data.groups[0].label, 'metrics_tests');
+  assert.equal(data.groups[0].pinned, true);
+  assert.equal(data.groups.at(-1).label, 'Miscellaneous');
+  assert.equal(version('metrics_tests').pinned, false);
+  assert.equal(data.groups[0].files.find(file => file.key === testMain.key).pinned, true);
+  await folderAction('closeAllInTarget', 'metrics_tests');
+  assert.equal(closed, undefined);
+  await closeFromMenu('closeAll', source);
+  assert.ok(!closed.includes(tabs[2]) && !closed.includes(tabs[3]));
+  assert.ok(closed.includes(tabs[6]));
+  await receive({ action: 'unpinTarget', key: data.groups[0].id });
+  assert.equal(groups().get('metrics_tests').pinned, false);
+  await folderAction('pinTarget', 'metrics_tests');
+  await folderAction('unpinTarget', 'metrics_tests');
+  assert.equal(groups().get('metrics_tests').pinned, false);
+  await closeFromMenu('closeAll', source);
+  assert.ok(closed.includes(tabs[2]) && !closed.includes(tabs[7]));
+  await receive({ action: 'unpinTab', key: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.unpinEditor', args: [tabs[7].input.uri] });
+  opened = undefined;
+  await commands.get('covalentTabs.unpinTab')({ covalentTabsFileKey: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.unpinEditor', args: [tabs[7].input.uri] });
+  tabs[7].isPinned = false;
+  closed = undefined;
+  await receive({ action: 'ready' });
   const model = data;
   const ids = model.groups.map(group => group.id);
   for (const [action, expanded, folderIds] of [
