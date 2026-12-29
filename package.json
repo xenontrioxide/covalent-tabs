@@ -105,6 +105,21 @@
         "title": "Close Below"
       },
       {
+        "command": "covalentTabs.closeAllInTarget",
+        "category": "Covalent Tabs",
+        "title": "Close All in Target"
+      },
+      {
+        "command": "covalentTabs.closeOtherTargets",
+        "category": "Covalent Tabs",
+        "title": "Close Other Targets"
+      },
+      {
+        "command": "covalentTabs.closeAll",
+        "category": "Covalent Tabs",
+        "title": "Close All"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -168,6 +183,21 @@
           "command": "covalentTabs.closeBelow",
           "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
           "group": "3_close@4"
+        },
+        {
+          "command": "covalentTabs.closeAllInTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "3_close@1"
+        },
+        {
+          "command": "covalentTabs.closeOtherTargets",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "3_close@2"
+        },
+        {
+          "command": "covalentTabs.closeAll",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@5"
         }
       ],
       "commandPalette": [
@@ -209,6 +239,18 @@
         },
         {
           "command": "covalentTabs.closeBelow",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAllInTarget",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeOtherTargets",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAll",
           "when": "false"
         }
       ],

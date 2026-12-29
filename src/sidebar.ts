@@ -12,6 +12,11 @@ export interface SidebarRow extends FileInfo {
   choose: () => Promise<void>;
 }
 
+function closeUnpinned(tabs: vscode.Tab[]) {
+  const unpinned = tabs.filter(tab => !tab.isPinned);
+  return unpinned.length ? vscode.window.tabGroups.close(unpinned) : undefined;
+}
+
 export class Sidebar implements vscode.WebviewViewProvider {
   constructor(
     private root: vscode.Uri,
@@ -89,21 +94,43 @@ export class Sidebar implements vscode.WebviewViewProvider {
         return row ? run(row) : undefined;
       });
 
+    const folderCommand = (
+      id: string,
+      run: (group: SidebarGroup<SidebarRow>) => void | Thenable<unknown>
+    ) =>
+      vscode.commands.registerCommand(
+        id,
+        (context?: { webviewSection?: string; covalentTabsGroupId?: string }) => {
+          if (context?.webviewSection !== 'folder') {
+            return;
+          }
+          const group = displayedGroups.find(item => item.id === context.covalentTabsGroupId);
+          return group ? run(group) : undefined;
+        }
+      );
+
+    const closeMatching = (select: (group: SidebarGroup<SidebarRow>, index: number) => boolean) => {
+      const selected = new Set<vscode.Tab>();
+      const retained = new Set<vscode.Tab>();
+      for (const group of displayedGroups) {
+        group.files.forEach(({ tab }, index) => {
+          if (select(group, index)) {
+            selected.add(tab);
+          } else {
+            retained.add(tab);
+          }
+        });
+      }
+      return closeUnpinned([...selected].filter(tab => !retained.has(tab)));
+    };
+
     const closeRelated = (row: SidebarRow, select: (index: number, current: number) => boolean) => {
       const group = displayedGroups.find(group => group.files.includes(row));
       if (!group) {
         return;
       }
       const current = group.files.indexOf(row);
-      const retained = new Set(
-        displayedGroups
-          .filter(other => other !== group)
-          .flatMap(other => other.files.map(file => file.tab))
-      );
-      const tabs = group.files
-        .filter(({ tab }, index) => select(index, current) && !tab.isPinned && !retained.has(tab))
-        .map(file => file.tab);
-      return tabs.length ? vscode.window.tabGroups.close(tabs) : undefined;
+      return closeMatching((candidate, index) => candidate === group && select(index, current));
     };
 
     const listeners = [
@@ -128,6 +155,15 @@ export class Sidebar implements vscode.WebviewViewProvider {
       ),
       fileCommand('covalentTabs.closeAbove', row => closeRelated(row, (i, current) => i < current)),
       fileCommand('covalentTabs.closeBelow', row => closeRelated(row, (i, current) => i > current)),
+      folderCommand('covalentTabs.closeAllInTarget', group =>
+        closeMatching(candidate => candidate === group)
+      ),
+      folderCommand('covalentTabs.closeOtherTargets', group =>
+        closeMatching(candidate => candidate !== group)
+      ),
+      fileCommand('covalentTabs.closeAll', () =>
+        closeUnpinned(vscode.window.tabGroups.all.flatMap(group => group.tabs))
+      ),
       this.change(() => {
         updateBadge();
         render();

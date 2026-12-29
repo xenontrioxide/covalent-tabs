@@ -254,7 +254,37 @@ async function test() {
   tabs[9].isPinned = true;
   await closeFromMenu('closeOthers', source);
   assert.equal(closed, undefined);
+  const closeFolder = (action, name) =>
+    commands.get('covalentTabs.' + action)({
+      webviewSection: 'folder',
+      covalentTabsGroupId: groups().get(name).id
+    });
+  await commands.get('covalentTabs.closeOtherTargets')({
+    webviewSection: 'file',
+    covalentTabsGroupId: cli.id
+  });
+  assert.equal(closed, undefined);
+  await closeFolder('closeAllInTarget', 'Statistics');
+  assert.deepEqual(closed, [tabs[4]]);
   tabs[9].isPinned = false;
+  tabs[4].isDirty = true;
+  await closeFolder('closeAllInTarget', 'metrics_tests');
+  assert.deepEqual(closed, [tabs[7]]);
+  tabs[5].isPinned = true;
+  await closeFolder('closeOtherTargets', 'metrics_tests');
+  assert.deepEqual(
+    new Set(closed),
+    new Set([tabs[0], tabs[1], tabs[4], tabs[6], tabs[8], tabs[9]])
+  );
+  await closeFolder('closeOtherTargets', 'Statistics');
+  assert.equal(closed.filter(tab => tab === tabs[2]).length, 1);
+  const extra = { label: 'Untitled' };
+  vscode.window.tabGroups.all.push({ tabs: [extra] });
+  await closeFromMenu('closeAll', source);
+  assert.deepEqual(closed, [...tabs.filter(tab => !tab.isPinned), extra]);
+  vscode.window.tabGroups.all.pop();
+  tabs[5].isPinned = false;
+  tabs[4].isDirty = false;
   await receive({ action: 'close', key: copies[1].key });
   assert.equal(closed, tabs[3]);
   console.log('PASS file bars sidebar, active row, shared color, open and close');
