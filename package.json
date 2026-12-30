@@ -2,7 +2,7 @@
   "name": "covalent-tabs",
   "publisher": "local",
   "displayName": "Covalent Tabs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "0BSD",
   "description": "Browse open files by CMake target and project, with unmatched files in Miscellaneous.",
   "engines": {
