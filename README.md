@@ -2,20 +2,7 @@
 
 Covalent Tabs groups open editors by CMake target in VS Code. For example, an application and its test suite can each have a `main.cpp`. The target names distinguish the two files, while the **2 targets** label identifies the files they share.
 
-```text
-Metrics (1)
-  CMakeLists.txt
-metrics_cli (3) Metrics
-  main.cpp
-  version.cpp   2 targets
-  version.hpp   2 targets
-metrics_tests (3) Metrics
-  main.cpp
-  version.cpp   2 targets
-  version.hpp   2 targets
-Miscellaneous (1)
-  hello.py
-```
+![Covalent Tabs showing separate main.cpp files and shared version.cpp and version.hpp files under metrics_cli and metrics_tests](docs/covalent-tabs.png)
 
 In `metrics_tests (3) Metrics`, the number counts open tabs for the target and `Metrics` is the parent project. CMake configuration files appear under their project. **Miscellaneous** collects unmatched files at the bottom of the list.
 
