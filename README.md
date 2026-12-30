@@ -1,6 +1,6 @@
 # Covalent Tabs
 
-Covalent Tabs groups open editors by CMake target in VS Code. For example, an application and its test suite can each have a `main.cpp`. The target names distinguish the two files, while the **2 targets** label identifies the files they share.
+Covalent Tabs is a Visual Studio Code extension that groups open files by CMake target. For example, an application and its test suite can each have a `main.cpp`. The target names distinguish the two files, while the **2 targets** label identifies the files they share.
 
 ![Covalent Tabs showing separate main.cpp files and shared version.cpp and version.hpp files under metrics_cli and metrics_tests](docs/covalent-tabs.png)
 
