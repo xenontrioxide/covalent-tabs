@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 import { Group, placement } from './cmake';
 import { SharedColors } from './sharedColors';
-import { Sidebar, SidebarRow } from './sidebar';
-import type { SidebarGroup } from './model';
+import { Sidebar, SidebarRow, HostGroup } from './sidebar';
 import { Palette } from './colors';
 import { icons } from './icons';
 import { CMakeProjects } from './projects';
@@ -62,12 +61,11 @@ function fileTooltip({ uri, owners }: FileRow): string {
   return [uri.fsPath, ...owners.map(owner => owner.name)].join('\n');
 }
 
-function openCommand({ tab, uri, editor }: FileRow): vscode.Command {
-  const options = { viewColumn: tab.group.viewColumn };
-  if (editor) {
-    return { command: 'vscode.openWith', title: 'Open', arguments: [uri, editor, options] };
-  }
-  return { command: 'vscode.open', title: 'Open', arguments: [uri, options] };
+function openFile({ tab, uri, editor }: FileRow, viewColumn = tab.group.viewColumn) {
+  const options = { viewColumn };
+  return editor
+    ? vscode.commands.executeCommand('vscode.openWith', uri, editor, options)
+    : vscode.commands.executeCommand('vscode.open', uri, options);
 }
 
 class CovalentTabs implements vscode.Disposable {
@@ -75,6 +73,7 @@ class CovalentTabs implements vscode.Disposable {
   readonly onDidChange = this.changed.event;
   private readonly palette: Palette;
   private readonly choices: Map<string, string>;
+  private readonly pinnedTargets: Set<string>;
   private headers: Header[] = [];
 
   constructor(
@@ -82,6 +81,7 @@ class CovalentTabs implements vscode.Disposable {
     private readonly projects: CMakeProjects,
     private readonly colors: SharedColors
   ) {
+    this.pinnedTargets = new Set(state.get<string[]>('pinnedTargets', []));
     this.palette = new Palette(state, colors.size);
     this.choices = new Map(state.get<[string, string][]>('owners', []));
   }
@@ -141,12 +141,22 @@ class CovalentTabs implements vscode.Disposable {
     this.changed.fire();
   }
 
+  async setTargetPinned(id: string, pinned: boolean): Promise<void> {
+    if (pinned) {
+      this.pinnedTargets.add(id);
+    } else {
+      this.pinnedTargets.delete(id);
+    }
+    this.changed.fire();
+    await this.state.update('pinnedTargets', [...this.pinnedTargets]);
+  }
+
   private accentTokens(row: FileRow, blend: boolean): string[] {
     const groups = blend && row.owners.length > 1 ? row.owners : [row.group];
     return groups.map(group => this.palette.token(group.id));
   }
 
-  sidebarRows(): SidebarGroup<SidebarRow>[] {
+  sidebarRows(): HostGroup[] {
     const config = vscode.workspace.getConfiguration('covalentTabs');
     const mode = config.get<string>('projectLabel', 'description');
     const blend = config.get('mixColors', true);
@@ -170,17 +180,22 @@ class CovalentTabs implements vscode.Disposable {
         uri,
         color,
         count: owners.length,
-        command: openCommand(row),
+        open: column => openFile(row, column),
         choose: () => this.choose(row)
       };
     };
 
-    return this.headers.map(({ group, files }) => ({
-      id: group.id,
-      color: this.colors.resolve([this.palette.token(group.id)]),
-      ...groupLabels(group, mode),
-      files: files.map(sidebarFile)
-    }));
+    return this.headers
+      .map(({ group, files }) => ({
+        id: group.id,
+        directory: group.directory,
+        isTarget: !!group.project,
+        pinned: this.pinnedTargets.has(group.id),
+        color: this.colors.resolve([this.palette.token(group.id)]),
+        ...groupLabels(group, mode),
+        files: files.map(sidebarFile)
+      }))
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned));
   }
 
   private async choose(row: FileRow): Promise<void> {
@@ -231,7 +246,12 @@ export function activate(context: vscode.ExtensionContext): void {
     tabs,
     vscode.window.registerWebviewViewProvider(
       'covalentTabs.open',
-      new Sidebar(context.extensionUri, () => tabs.sidebarRows(), tabs.onDidChange)
+      new Sidebar(
+        context.extensionUri,
+        () => tabs.sidebarRows(),
+        tabs.onDidChange,
+        (id, pinned) => tabs.setTargetPinned(id, pinned)
+      )
     ),
     projects.onDidChange(refresh),
     vscode.window.onDidChangeActiveColorTheme(refresh),

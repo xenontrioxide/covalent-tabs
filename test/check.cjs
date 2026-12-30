@@ -14,7 +14,16 @@ const commands = new Map(),
   options = new Map();
 const listener = () => ({ dispose() {} });
 let view, selection, closed, provider, opened, receive, data;
+let terminalDirectory, clipboardText;
 const vscode = {
+  env: {
+    clipboard: {
+      async writeText(text) {
+        clipboardText = text;
+      }
+    }
+  },
+  ViewColumn: { Beside: -2 },
   Uri: { file: uri, joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts)) },
   FileSystemError: class extends Error {},
   ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
@@ -76,6 +85,11 @@ const vscode = {
     }
   },
   window: {
+    createTerminal: ({ cwd }) => ({
+      show() {
+        terminalDirectory = cwd.fsPath;
+      }
+    }),
     activeColorTheme: { kind: 2 },
     onDidChangeActiveColorTheme: listener,
     registerWebviewViewProvider(id, value) {
@@ -102,9 +116,11 @@ const tabs = [
   'metrics/src/report.cpp',
   'metrics/cli/main.cpp',
   'metrics/tests/main.cpp',
-  'hello.py'
+  'hello.py',
+  'metrics/include/metrics/statistics.hpp'
 ].map(file => ({
   label: path.basename(file),
+  isPinned: false,
   group: { viewColumn: 1 },
   input: new vscode.TabInputText(uri(path.join(root, file)))
 }));
@@ -182,8 +198,153 @@ async function test() {
   assert.match(copies[0].color, /^#[0-9a-f]{6}$/);
   await receive({ action: 'open', key: 'not-a-real-row' });
   assert.equal(opened, undefined);
-  await receive({ action: 'open', key: copies[0].key });
+  const openToSide = commands.get('covalentTabs.openToSide');
+  await openToSide({ covalentTabsFileKey: 'stale' });
+  assert.equal(opened, undefined);
+  const reveal = commands.get('covalentTabs.revealInExplorer');
+  await reveal({ covalentTabsFileKey: 'stale' });
+  assert.equal(opened, undefined);
+  const testMain = g.get('metrics_tests').files.find(file => file.label === 'main.cpp');
+  await reveal({ covalentTabsFileKey: testMain.key });
+  assert.equal(opened.cmd, 'revealInExplorer');
+  assert.deepEqual(opened.args, [tabs[7].input.uri]);
+  const openFolder = commands.get('covalentTabs.openContainingFolder');
+  await openFolder({ covalentTabsFileKey: testMain.key });
+  assert.equal(opened.cmd, 'revealFileInOS');
+  assert.deepEqual(opened.args, [tabs[7].input.uri]);
+  const openTerminal = commands.get('covalentTabs.openTerminal');
+  await openTerminal({ covalentTabsFileKey: 'stale' });
+  assert.equal(terminalDirectory, undefined);
+  await openTerminal({ covalentTabsFileKey: testMain.key });
+  assert.equal(terminalDirectory, path.join(root, 'metrics', 'tests'));
+  const copyFileName = commands.get('covalentTabs.copyFileName');
+  await copyFileName({ covalentTabsFileKey: 'stale' });
+  assert.equal(clipboardText, undefined);
+  tabs[3].isDirty = true;
+  await receive({ action: 'ready' });
+  await copyFileName({ covalentTabsFileKey: copies[1].key });
+  assert.equal(clipboardText, 'version.hpp');
+  const copyPath = commands.get('covalentTabs.copyPath');
+  await copyPath({ covalentTabsFileKey: 'stale' });
+  assert.equal(clipboardText, 'version.hpp');
+  await copyPath({ covalentTabsFileKey: testMain.key });
+  assert.equal(clipboardText, path.join(root, 'metrics', 'tests', 'main.cpp'));
+  tabs[3].isDirty = false;
+  await openToSide({ covalentTabsFileKey: copies[1].key });
+  assert.equal(opened.cmd, 'vscode.open');
   assert.equal(opened.args[0], tabs[3].input.uri);
+  assert.equal(opened.args[1].viewColumn, vscode.ViewColumn.Beside);
+  await receive({ action: 'open', key: copies[0].key });
+  assert.equal(opened.args[1].viewColumn, tabs[3].group.viewColumn);
+  assert.equal(opened.args[0], tabs[3].input.uri);
+  const closeFromMenu = (action, file) =>
+    commands.get('covalentTabs.' + action)({ covalentTabsFileKey: file.key });
+  await closeFromMenu('close', testMain);
+  assert.equal(closed, tabs[7]);
+  await closeFromMenu('closeOthers', version('metrics_tests'));
+  assert.deepEqual(closed, [tabs[7]]);
+  closed = undefined;
+  await closeFromMenu('closeBelow', testMain);
+  assert.equal(closed, undefined);
+  const [source, header] = groups().get('Statistics').files;
+  await closeFromMenu('closeAbove', header);
+  assert.deepEqual(closed, [tabs[4]]);
+  await closeFromMenu('closeBelow', source);
+  assert.deepEqual(closed, [tabs[9]]);
+  closed = undefined;
+  tabs[9].isPinned = true;
+  await closeFromMenu('closeOthers', source);
+  assert.equal(closed, undefined);
+  const folderAction = (action, name) =>
+    commands.get('covalentTabs.' + action)({
+      webviewSection: 'folder',
+      covalentTabsGroupId: groups().get(name).id
+    });
+  const metrics = path.join(root, 'metrics');
+  assert.equal(cli.hasDirectory, true);
+  assert.equal(g.get('Miscellaneous').hasDirectory, false);
+  await folderAction('revealInExplorer', 'Metrics');
+  assert.equal(opened.cmd, 'revealInExplorer');
+  assert.equal(opened.args[0].fsPath, metrics);
+  await folderAction('openContainingFolder', 'metrics_tests');
+  assert.equal(opened.cmd, 'revealFileInOS');
+  assert.equal(opened.args[0].fsPath, path.join(metrics, 'CMakeLists.txt'));
+  await folderAction('openTerminal', 'metrics_cli');
+  assert.equal(terminalDirectory, metrics);
+  terminalDirectory = undefined;
+  await folderAction('openTerminal', 'Miscellaneous');
+  assert.equal(terminalDirectory, undefined);
+  await commands.get('covalentTabs.closeOtherTargets')({
+    webviewSection: 'file',
+    covalentTabsGroupId: cli.id
+  });
+  assert.equal(closed, undefined);
+  await commands.get('covalentTabs.pinTab')({ covalentTabsFileKey: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.pinEditor', args: [tabs[7].input.uri] });
+  tabs[7].isPinned = true;
+  await folderAction('pinTarget', 'metrics_tests');
+  await activate();
+  assert.equal(data.groups[0].label, 'metrics_tests');
+  assert.equal(data.groups[0].pinned, true);
+  assert.equal(data.groups.at(-1).label, 'Miscellaneous');
+  assert.equal(version('metrics_tests').pinned, false);
+  assert.equal(data.groups[0].files.find(file => file.key === testMain.key).pinned, true);
+  await folderAction('closeAllInTarget', 'metrics_tests');
+  assert.equal(closed, undefined);
+  await folderAction('closeAll', 'Miscellaneous');
+  assert.ok(!closed.includes(tabs[7]));
+  assert.ok(!closed.includes(tabs[2]) && !closed.includes(tabs[3]));
+  assert.ok(closed.includes(tabs[6]));
+  await receive({ action: 'unpinTarget', key: data.groups[0].id });
+  assert.equal(groups().get('metrics_tests').pinned, false);
+  await folderAction('pinTarget', 'metrics_tests');
+  await folderAction('unpinTarget', 'metrics_tests');
+  assert.equal(groups().get('metrics_tests').pinned, false);
+  await closeFromMenu('closeAll', source);
+  assert.ok(closed.includes(tabs[2]) && !closed.includes(tabs[7]));
+  await receive({ action: 'unpinTab', key: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.unpinEditor', args: [tabs[7].input.uri] });
+  opened = undefined;
+  await commands.get('covalentTabs.unpinTab')({ covalentTabsFileKey: testMain.key });
+  assert.deepEqual(opened, { cmd: 'workbench.action.unpinEditor', args: [tabs[7].input.uri] });
+  tabs[7].isPinned = false;
+  closed = undefined;
+  await receive({ action: 'ready' });
+  const model = data;
+  const ids = model.groups.map(group => group.id);
+  for (const [action, expanded, folderIds] of [
+    ['expand', true, [cli.id]],
+    ['collapse', false, [cli.id]],
+    ['expandAll', true, ids],
+    ['collapseAll', false, ids],
+    ['collapseOthers', false, ids.filter(id => id !== cli.id)]
+  ]) {
+    await folderAction(action, 'metrics_cli');
+    assert.deepEqual(data, { folderIds, expanded });
+    data = model;
+  }
+  assert.equal(closed, undefined);
+  await folderAction('closeAllInTarget', 'Statistics');
+  assert.deepEqual(closed, [tabs[4]]);
+  tabs[9].isPinned = false;
+  tabs[4].isDirty = true;
+  await folderAction('closeAllInTarget', 'metrics_tests');
+  assert.deepEqual(closed, [tabs[7]]);
+  tabs[5].isPinned = true;
+  await folderAction('closeOtherTargets', 'metrics_tests');
+  assert.deepEqual(
+    new Set(closed),
+    new Set([tabs[0], tabs[1], tabs[4], tabs[6], tabs[8], tabs[9]])
+  );
+  await folderAction('closeOtherTargets', 'Statistics');
+  assert.equal(closed.filter(tab => tab === tabs[2]).length, 1);
+  const extra = { label: 'Untitled' };
+  vscode.window.tabGroups.all.push({ tabs: [extra] });
+  await closeFromMenu('closeAll', source);
+  assert.deepEqual(closed, [...tabs.filter(tab => !tab.isPinned), extra]);
+  vscode.window.tabGroups.all.pop();
+  tabs[5].isPinned = false;
+  tabs[4].isDirty = false;
   await receive({ action: 'close', key: copies[1].key });
   assert.equal(closed, tabs[3]);
   console.log('PASS file bars sidebar, active row, shared color, open and close');

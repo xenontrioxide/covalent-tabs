@@ -49,9 +49,23 @@ If all files appear under **Miscellaneous**, check the [CMake configuration](#cm
 
 In the example above, both targets use `version.cpp`. The two rows open the same tab. Closing it removes both rows.
 
-To display a shared file under one target, right-click the file or click its diamond or target count, then select a target. This choice applies to that file in the current workspace. Select **Use workspace setting** to clear it.
+To display a shared file under one target, click the diamond beside the file (or the × followed by the target count when color mixing is off), then select a target. This choice applies to that file in the current workspace. Select **Use workspace setting** to clear it.
 
 Set `covalentTabs.multipleTargets` to `project` to list shared files once under their common project. Files without a common project still appear under each target. These display settings have no effect on CMake or clangd.
+
+## Folder shortcuts
+
+Right-click a target or project to reveal its source directory in Explorer, open it in the system file manager, or start a terminal there. The directory comes from the `CMakeLists.txt` that defines the target or project. **Miscellaneous** has no single source directory, so these shortcuts are hidden.
+
+**Close All** closes unpinned tabs across all editor groups. To close just one folder’s tabs, choose **Close All in Target**.
+
+## Pinning
+
+Right-click a file and choose **Pin Tab** to pin it in VS Code. A shared tab shows the same pin under each target.
+
+**Pin Target** moves a target to the top of Covalent Tabs and protects the tabs listed under it from bulk close commands in this view. The pin is saved per workspace and also applies to files opened later. Closing the last tab hides the target until a file in it opens again.
+
+Click a pin icon to unpin the tab or target. Unpinning a target preserves individual tab pins. Explicitly closing a single tab still works with either kind of pin.
 
 ## CMake configuration
 

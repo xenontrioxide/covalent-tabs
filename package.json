@@ -19,6 +19,7 @@
     "media/tabs.css",
     "media/covalent.svg",
     "media/folder-*.svg",
+    "media/pin.svg",
     "README.md",
     "LICENSE"
   ],
@@ -55,6 +56,71 @@
     },
     "commands": [
       {
+        "command": "covalentTabs.openToSide",
+        "category": "Covalent Tabs",
+        "title": "Open to the Side"
+      },
+      {
+        "command": "covalentTabs.revealInExplorer",
+        "category": "Covalent Tabs",
+        "title": "Reveal in Explorer"
+      },
+      {
+        "command": "covalentTabs.openContainingFolder",
+        "category": "Covalent Tabs",
+        "title": "Open Containing Folder"
+      },
+      {
+        "command": "covalentTabs.openTerminal",
+        "category": "Covalent Tabs",
+        "title": "Open Terminal in Containing Folder"
+      },
+      {
+        "command": "covalentTabs.copyFileName",
+        "category": "Covalent Tabs",
+        "title": "Copy File Name"
+      },
+      {
+        "command": "covalentTabs.copyPath",
+        "category": "Covalent Tabs",
+        "title": "Copy Path"
+      },
+      {
+        "command": "covalentTabs.close",
+        "category": "Covalent Tabs",
+        "title": "Close"
+      },
+      {
+        "command": "covalentTabs.closeOthers",
+        "category": "Covalent Tabs",
+        "title": "Close Others"
+      },
+      {
+        "command": "covalentTabs.closeAbove",
+        "category": "Covalent Tabs",
+        "title": "Close Above"
+      },
+      {
+        "command": "covalentTabs.closeBelow",
+        "category": "Covalent Tabs",
+        "title": "Close Below"
+      },
+      {
+        "command": "covalentTabs.closeAllInTarget",
+        "category": "Covalent Tabs",
+        "title": "Close All in Target"
+      },
+      {
+        "command": "covalentTabs.closeOtherTargets",
+        "category": "Covalent Tabs",
+        "title": "Close Other Targets"
+      },
+      {
+        "command": "covalentTabs.closeAll",
+        "category": "Covalent Tabs",
+        "title": "Close All"
+      },
+      {
         "command": "covalentTabs.refresh",
         "category": "Covalent Tabs",
         "title": "Refresh",
@@ -65,9 +131,256 @@
         "category": "Covalent Tabs",
         "title": "Toggle File Bars",
         "icon": "$(layout-sidebar-left)"
+      },
+      {
+        "command": "covalentTabs.expand",
+        "category": "Covalent Tabs",
+        "title": "Expand"
+      },
+      {
+        "command": "covalentTabs.collapse",
+        "category": "Covalent Tabs",
+        "title": "Collapse"
+      },
+      {
+        "command": "covalentTabs.expandAll",
+        "category": "Covalent Tabs",
+        "title": "Expand All"
+      },
+      {
+        "command": "covalentTabs.collapseAll",
+        "category": "Covalent Tabs",
+        "title": "Collapse All"
+      },
+      {
+        "command": "covalentTabs.collapseOthers",
+        "category": "Covalent Tabs",
+        "title": "Collapse Others"
+      },
+      {
+        "command": "covalentTabs.pinTab",
+        "category": "Covalent Tabs",
+        "title": "Pin Tab"
+      },
+      {
+        "command": "covalentTabs.unpinTab",
+        "category": "Covalent Tabs",
+        "title": "Unpin Tab"
+      },
+      {
+        "command": "covalentTabs.pinTarget",
+        "category": "Covalent Tabs",
+        "title": "Pin Target"
+      },
+      {
+        "command": "covalentTabs.unpinTarget",
+        "category": "Covalent Tabs",
+        "title": "Unpin Target"
       }
     ],
     "menus": {
+      "webview/context": [
+        {
+          "command": "covalentTabs.openToSide",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "covalentTabs.revealInExplorer",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
+          "group": "1_reveal@1"
+        },
+        {
+          "command": "covalentTabs.openContainingFolder",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
+          "group": "1_reveal@2"
+        },
+        {
+          "command": "covalentTabs.openTerminal",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || (webviewSection == 'folder' && covalentTabsHasDirectory))",
+          "group": "1_reveal@3"
+        },
+        {
+          "command": "covalentTabs.copyFileName",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "2_clipboard@1"
+        },
+        {
+          "command": "covalentTabs.copyPath",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "2_clipboard@2"
+        },
+        {
+          "command": "covalentTabs.close",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@1"
+        },
+        {
+          "command": "covalentTabs.closeOthers",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@2"
+        },
+        {
+          "command": "covalentTabs.closeAbove",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@3"
+        },
+        {
+          "command": "covalentTabs.closeBelow",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file'",
+          "group": "3_close@4"
+        },
+        {
+          "command": "covalentTabs.closeAllInTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "3_close@1"
+        },
+        {
+          "command": "covalentTabs.closeOtherTargets",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "3_close@2"
+        },
+        {
+          "command": "covalentTabs.closeAll",
+          "when": "webviewId == 'covalentTabs.open' && (webviewSection == 'file' || webviewSection == 'folder')",
+          "group": "3_close@5"
+        },
+        {
+          "command": "covalentTabs.expand",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && !covalentTabsExpanded",
+          "group": "navigation@1"
+        },
+        {
+          "command": "covalentTabs.collapse",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsExpanded",
+          "group": "navigation@1"
+        },
+        {
+          "command": "covalentTabs.expandAll",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "covalentTabs.collapseAll",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "covalentTabs.collapseOthers",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder'",
+          "group": "navigation@4"
+        },
+        {
+          "command": "covalentTabs.pinTab",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file' && !covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.unpinTab",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'file' && covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.pinTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsIsTarget && !covalentTabsPinned",
+          "group": "2_pin@1"
+        },
+        {
+          "command": "covalentTabs.unpinTarget",
+          "when": "webviewId == 'covalentTabs.open' && webviewSection == 'folder' && covalentTabsIsTarget && covalentTabsPinned",
+          "group": "2_pin@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "covalentTabs.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.revealInExplorer",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.openContainingFolder",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.openTerminal",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.copyFileName",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.close",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeOthers",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAbove",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeBelow",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAllInTarget",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeOtherTargets",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.closeAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.expand",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapse",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.collapseOthers",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.pinTab",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.unpinTab",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.pinTarget",
+          "when": "false"
+        },
+        {
+          "command": "covalentTabs.unpinTarget",
+          "when": "false"
+        }
+      ],
       "view/title": [
         {
           "command": "covalentTabs.refresh",

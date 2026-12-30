@@ -18,7 +18,7 @@ module.exports = function fixture(root) {
 
   function target(name, projectIndex, paths) {
     const jsonFile = name + '.json';
-    config.targets.push({ name, projectIndex, jsonFile });
+    config.targets.push({ name, projectIndex, directoryIndex: projectIndex, jsonFile });
     files[jsonFile] = { type: 'EXECUTABLE', sources: paths.map(path => ({ path })) };
   }
 
